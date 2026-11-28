@@ -58,7 +58,8 @@ are *hypotheses* of the theorems below; every deduction is proved.
 
 * `crossRatio x₁ x₂ x₃ x₄ = (x₂-x₁)(x₄-x₃)/((x₃-x₁)(x₄-x₂))` (the display before Eq. (2));
   `crossRatio_pos`, `crossRatio_lt_one` : `0 < x < 1` for `x₁ < x₂ < x₃ < x₄`;
-  `one_sub_crossRatio` : the crossing transformation `x ↦ 1 - x` is the cyclic relabelling.
+  `one_sub_crossRatio` : the crossing transformation `x ↦ 1 - x` is the cyclic relabelling;
+  `crossRatio_affine`, `crossRatio_mobius` : invariance under affine and Möbius maps.
 * `crossRatio_equal_intervals_sqrt_two`, `crossRatio_unit_intervals` : "the first line uses two
   equal intervals separated by `√2 - 1` times their length": such intervals have `x = 1/2`
   (and `crossRatio_equal_intervals_eq_half_iff`: this is the only such separation).
@@ -74,7 +75,8 @@ are *hypotheses* of the theorems below; every deduction is proved.
     `zero_notMem_capDisk` (`0` is outside the disk; `∞` is outside by definition).
   - `tendsto_crossRatio_S3_atBot`, `tendsto_crossRatio_S3_atTop`, `tendsto_crossRatio_S3` : the
     limit `x₁ → ∞` of the cross ratio of `(x₁, 0, 1/√2, √2)` is `1/2`, i.e.
-    `S3_crossRatio_value : (√2 - 1/√2)/√2 = 1/2`.
+    `S3_crossRatio_value : (√2 - 1/√2)/√2 = 1/2`; `crossRatio_S3_eq` : this configuration is the
+    Möbius image of the two unit intervals separated by `√2 - 1`.
 
 No statement of the paper is weakened.  `convexOn_log_tsum_exp`, `tangent_bound_of_crossing`,
 `mutualInfo_tangent_bound` and `deriv_log_at_half` are stated exactly as in the blueprint.
@@ -498,25 +500,411 @@ theorem mutualInfo_tangent_at_half {σ : Type*} (I : ℝ → ℝ) (c : ℝ) (a h
   rw [Real.exp_log (by norm_num), one_div, Real.log_inv]
   linarith
 
-/-- **Non-vacuity and sharpness.**  For every `c`, the function `I(x) = (2c/9) log x` satisfies
-both hypotheses of `mutualInfo_tangent_bound` (a single power, `e^{2I(x)} = x^{4c/9}`, and
-crossing), and for it the tangent bound is an equality.  So the hypotheses are consistent and
-the constant `2c/9` and the term `log (2x)` in the second line of Eq. (3) cannot be improved
-from these two inputs alone. -/
+/-- **Non-vacuity and sharpness.**  For every `c` there are data satisfying both hypotheses of
+`mutualInfo_tangent_bound` (the expansion with nonnegative coefficients, and crossing) for which
+the tangent bound is an equality for all `0 < x < 1`: take `I(x) = (2c/9) log x`, for which
+`e^{2I(x)} = x^{4c/9}` is a single power.  So the hypotheses are consistent, and the slope `2c/9`
+and the term `log (2x)` in the second line of Eq. (3) cannot be improved from these two inputs
+alone. -/
 theorem mutualInfo_tangent_bound_sharp (c : ℝ) :
-    (∀ x : ℝ, 0 < x → x < 1 →
-      HasSum (fun _ : Unit => (1 : ℝ) * x ^ (4 * c / 9)) (Real.exp (2 * (2 * c / 9 * Real.log x))))
-    ∧ (∀ x : ℝ, 0 < x → x < 1 →
-      2 * c / 9 * Real.log x - 2 * c / 9 * Real.log (1 - x) = 2 * c / 9 * Real.log (x / (1 - x)))
-    ∧ ∀ x : ℝ, 0 < x → x < 1 →
-      2 * c / 9 * Real.log (1/2) + 2 * c / 9 * Real.log (2 * x) = 2 * c / 9 * Real.log x := by
-  refine ⟨fun x hx0 _ => ?_, fun x hx0 hx1 => ?_, fun x hx0 _ => ?_⟩
+    ∃ (I : ℝ → ℝ) (a h : Unit → ℝ), (∀ k, 0 ≤ a k) ∧
+      (∀ x, 0 < x → x < 1 → HasSum (fun k => a k * x ^ h k) (Real.exp (2 * I x))) ∧
+      (∀ x, 0 < x → x < 1 → I x - I (1 - x) = 2 * c / 9 * Real.log (x / (1 - x))) ∧
+      ∀ x, 0 < x → x < 1 → I (1/2) + 2 * c / 9 * Real.log (2 * x) = I x := by
+  refine ⟨fun x => 2 * c / 9 * Real.log x, fun _ => 1, fun _ => 4 * c / 9,
+    fun _ => zero_le_one, fun x hx0 _ => ?_, fun x hx0 hx1 => ?_, fun x hx0 _ => ?_⟩
   · have : (1 : ℝ) * x ^ (4 * c / 9) = Real.exp (2 * (2 * c / 9 * Real.log x)) := by
       rw [one_mul, Real.rpow_def_of_pos hx0]
       congr 1; ring
-    rw [this]
+    simp only [this]
     exact hasSum_unique _
-  · rw [Real.log_div hx0.ne' (by linarith)]; ring
-  · rw [Real.log_mul (by norm_num) hx0.ne', one_div, Real.log_inv]; ring
+  · simp only
+    rw [Real.log_div hx0.ne' (by linarith)]; ring
+  · simp only
+    rw [Real.log_mul (by norm_num) hx0.ne', one_div, Real.log_inv]; ring
+
+/-! ## Rényi entropies and mutual information: Eqs. (2) and (13) -/
+
+/-- Eq. (2), first line: the Rényi entropy `S⁽ⁿ⁾(A) = (1/(1-n)) log Tr ρ_Aⁿ`, as a function of the
+Rényi index `n` and of the trace `t = Tr ρ_Aⁿ`. -/
+noncomputable def renyiEntropy (n t : ℝ) : ℝ := 1 / (1 - n) * Real.log t
+
+/-- Eq. (2), second line: the Rényi mutual information
+`I⁽ⁿ⁾ = S⁽ⁿ⁾(A₁) + S⁽ⁿ⁾(A₂) - S⁽ⁿ⁾(A₁ ∪ A₂)`, as a function of the three traces
+`t₁ = Tr ρⁿ_{A₁}`, `t₂ = Tr ρⁿ_{A₂}`, `t₁₂ = Tr ρⁿ_{A₁∪A₂}`. -/
+noncomputable def renyiMutualInfo (n t₁ t₂ t₁₂ : ℝ) : ℝ :=
+  renyiEntropy n t₁ + renyiEntropy n t₂ - renyiEntropy n t₁₂
+
+/-- At `n = 3`: `S⁽³⁾ = -(1/2) log Tr ρ³`. -/
+theorem renyiEntropy_three (t : ℝ) : renyiEntropy 3 t = -(1 / 2) * Real.log t := by
+  unfold renyiEntropy; norm_num
+
+/-- At `n = 2`: `S⁽²⁾ = -log Tr ρ²`. -/
+theorem renyiEntropy_two (t : ℝ) : renyiEntropy 2 t = -Real.log t := by
+  unfold renyiEntropy; norm_num
+
+/-- A pure state (`Tr ρⁿ = 1`) has vanishing Rényi entropy. -/
+theorem renyiEntropy_one_right (n : ℝ) : renyiEntropy n 1 = 0 := by
+  simp [renyiEntropy]
+
+/-- `I⁽ⁿ⁾ = (1/(n-1)) log [Tr ρⁿ_{A₁∪A₂} / (Tr ρⁿ_{A₁} Tr ρⁿ_{A₂})]` for positive traces. -/
+theorem renyiMutualInfo_eq_log {n t₁ t₂ t₁₂ : ℝ} (h₁ : 0 < t₁) (h₂ : 0 < t₂) (h₁₂ : 0 < t₁₂) :
+    renyiMutualInfo n t₁ t₂ t₁₂ = 1 / (n - 1) * Real.log (t₁₂ / (t₁ * t₂)) := by
+  unfold renyiMutualInfo renyiEntropy
+  rw [Real.log_div h₁₂.ne' (mul_pos h₁ h₂).ne', Real.log_mul h₁.ne' h₂.ne']
+  have : 1 / (1 - n) = -(1 / (n - 1)) := by
+    rw [← neg_sub n 1, one_div, one_div, inv_neg]
+  rw [this]; ring
+
+/-- Eq. (13) for a general Rényi index `n ≠ 1`:
+`Tr ρⁿ_{A₁∪A₂} / (Tr ρⁿ_{A₁} Tr ρⁿ_{A₂}) = e^{(n-1) I⁽ⁿ⁾}`. -/
+theorem exp_renyiMutualInfo {n t₁ t₂ t₁₂ : ℝ} (hn : n ≠ 1) (h₁ : 0 < t₁) (h₂ : 0 < t₂)
+    (h₁₂ : 0 < t₁₂) :
+    Real.exp ((n - 1) * renyiMutualInfo n t₁ t₂ t₁₂) = t₁₂ / (t₁ * t₂) := by
+  rw [renyiMutualInfo_eq_log h₁ h₂ h₁₂, ← mul_assoc, mul_one_div_cancel (sub_ne_zero.2 hn),
+    one_mul, Real.exp_log (div_pos h₁₂ (mul_pos h₁ h₂))]
+
+/-- **Eq. (13).**  With `I⁽³⁾ = S⁽³⁾(A₁) + S⁽³⁾(A₂) - S⁽³⁾(A₁ ∪ A₂)` as in Eq. (2),
+`Tr ρ³_{A₁∪A₂} / (Tr ρ³_{A₁} Tr ρ³_{A₂}) = e^{2 I⁽³⁾}` (for positive traces). -/
+theorem trace_ratio_eq_exp_two_mutualInfo {t₁ t₂ t₁₂ : ℝ} (h₁ : 0 < t₁) (h₂ : 0 < t₂)
+    (h₁₂ : 0 < t₁₂) :
+    t₁₂ / (t₁ * t₂) = Real.exp (2 * renyiMutualInfo 3 t₁ t₂ t₁₂) := by
+  have := exp_renyiMutualInfo (n := 3) (by norm_num) h₁ h₂ h₁₂
+  rw [← this]; norm_num
+
+/-- The `n = 2` analogue of Eq. (13): `Tr ρ²_{A₁∪A₂} / (Tr ρ²_{A₁} Tr ρ²_{A₂}) = e^{I⁽²⁾}`. -/
+theorem trace_ratio_eq_exp_mutualInfo_two {t₁ t₂ t₁₂ : ℝ} (h₁ : 0 < t₁) (h₂ : 0 < t₂)
+    (h₁₂ : 0 < t₁₂) :
+    t₁₂ / (t₁ * t₂) = Real.exp (renyiMutualInfo 2 t₁ t₂ t₁₂) := by
+  have := exp_renyiMutualInfo (n := 2) (by norm_num) h₁ h₂ h₁₂
+  rw [← this]; norm_num
+
+/-- "The ultraviolet divergences at the interval endpoints cancel in `I⁽ⁿ⁾(x)`": if the trace of
+each interval is rescaled by a (cutoff-dependent) factor, `t₁ ↦ ε₁ t₁`, `t₂ ↦ ε₂ t₂`, and the
+trace of the union by the product `ε₁ ε₂`, the mutual information is unchanged. -/
+theorem renyiMutualInfo_rescale (n : ℝ) {t₁ t₂ t₁₂ ε₁ ε₂ : ℝ} (h₁ : 0 < t₁) (h₂ : 0 < t₂)
+    (h₁₂ : 0 < t₁₂) (hε₁ : 0 < ε₁) (hε₂ : 0 < ε₂) :
+    renyiMutualInfo n (ε₁ * t₁) (ε₂ * t₂) (ε₁ * ε₂ * t₁₂) = renyiMutualInfo n t₁ t₂ t₁₂ := by
+  rw [renyiMutualInfo_eq_log (mul_pos hε₁ h₁) (mul_pos hε₂ h₂) (mul_pos (mul_pos hε₁ hε₂) h₁₂),
+    renyiMutualInfo_eq_log h₁ h₂ h₁₂]
+  congr 2
+  field_simp
+
+/-! ## Cross ratios -/
+
+/-- The cross ratio `x = (x₂-x₁)(x₄-x₃) / ((x₃-x₁)(x₄-x₂))` of two disjoint intervals
+`A₁ = [x₁, x₂]`, `A₂ = [x₃, x₄]` (the display before Eq. (2)). -/
+noncomputable def crossRatio (x₁ x₂ x₃ x₄ : ℝ) : ℝ :=
+  (x₂ - x₁) * (x₄ - x₃) / ((x₃ - x₁) * (x₄ - x₂))
+
+/-- For `x₁ < x₂ < x₃ < x₄` the cross ratio is positive. -/
+theorem crossRatio_pos {x₁ x₂ x₃ x₄ : ℝ} (h₁₂ : x₁ < x₂) (h₂₃ : x₂ < x₃) (h₃₄ : x₃ < x₄) :
+    0 < crossRatio x₁ x₂ x₃ x₄ := by
+  unfold crossRatio
+  have h1 : 0 < x₂ - x₁ := by linarith
+  have h2 : 0 < x₄ - x₃ := by linarith
+  have h3 : 0 < x₃ - x₁ := by linarith
+  have h4 : 0 < x₄ - x₂ := by linarith
+  positivity
+
+/-- The crossing transformation `x ↦ 1 - x` is the cyclic relabelling of the four points:
+`1 - x = (x₃-x₂)(x₁-x₄) / ((x₄-x₂)(x₁-x₃)) = (x₃-x₂)(x₄-x₁) / ((x₃-x₁)(x₄-x₂))`. -/
+theorem one_sub_crossRatio {x₁ x₂ x₃ x₄ : ℝ} (h₁₃ : x₁ ≠ x₃) (h₂₄ : x₂ ≠ x₄) :
+    1 - crossRatio x₁ x₂ x₃ x₄ = crossRatio x₂ x₃ x₄ x₁ := by
+  unfold crossRatio
+  have h3 : x₃ - x₁ ≠ 0 := sub_ne_zero.2 (Ne.symm h₁₃)
+  have h4 : x₄ - x₂ ≠ 0 := sub_ne_zero.2 (Ne.symm h₂₄)
+  have h5 : x₁ - x₃ ≠ 0 := sub_ne_zero.2 h₁₃
+  field_simp
+  ring
+
+/-- For `x₁ < x₂ < x₃ < x₄` the cross ratio is less than one.  Together with `crossRatio_pos`
+this is the range `0 < x < 1` of Eq. (3). -/
+theorem crossRatio_lt_one {x₁ x₂ x₃ x₄ : ℝ} (h₁₂ : x₁ < x₂) (h₂₃ : x₂ < x₃) (h₃₄ : x₃ < x₄) :
+    crossRatio x₁ x₂ x₃ x₄ < 1 := by
+  unfold crossRatio
+  have h3 : 0 < x₃ - x₁ := by linarith
+  have h4 : 0 < x₄ - x₂ := by linarith
+  rw [div_lt_one (mul_pos h3 h4)]
+  nlinarith [mul_pos (show 0 < x₃ - x₂ by linarith) (show 0 < x₄ - x₁ by linarith)]
+
+/-- The cross ratio is invariant under affine maps `x ↦ a x + b`, `a ≠ 0`. -/
+theorem crossRatio_affine {a : ℝ} (ha : a ≠ 0) (b x₁ x₂ x₃ x₄ : ℝ) :
+    crossRatio (a * x₁ + b) (a * x₂ + b) (a * x₃ + b) (a * x₄ + b) = crossRatio x₁ x₂ x₃ x₄ := by
+  unfold crossRatio
+  have e : (a * x₂ + b - (a * x₁ + b)) * (a * x₄ + b - (a * x₃ + b)) /
+      ((a * x₃ + b - (a * x₁ + b)) * (a * x₄ + b - (a * x₂ + b)))
+      = (a * a) * ((x₂ - x₁) * (x₄ - x₃)) / ((a * a) * ((x₃ - x₁) * (x₄ - x₂))) := by
+    congr 1 <;> ring
+  rw [e, mul_div_mul_left _ _ (mul_ne_zero ha ha)]
+
+/-- The cross ratio is invariant under Möbius maps `x ↦ (αx + β)/(γx + δ)`, `αδ - βγ ≠ 0`
+(at points where the denominator does not vanish). -/
+theorem crossRatio_mobius {α β γ δ : ℝ} (hdet : α * δ - β * γ ≠ 0) {x₁ x₂ x₃ x₄ : ℝ}
+    (h₁ : γ * x₁ + δ ≠ 0) (h₂ : γ * x₂ + δ ≠ 0) (h₃ : γ * x₃ + δ ≠ 0) (h₄ : γ * x₄ + δ ≠ 0) :
+    crossRatio ((α * x₁ + β) / (γ * x₁ + δ)) ((α * x₂ + β) / (γ * x₂ + δ))
+      ((α * x₃ + β) / (γ * x₃ + δ)) ((α * x₄ + β) / (γ * x₄ + δ)) = crossRatio x₁ x₂ x₃ x₄ := by
+  have key : ∀ x y : ℝ, γ * x + δ ≠ 0 → γ * y + δ ≠ 0 →
+      (α * y + β) / (γ * y + δ) - (α * x + β) / (γ * x + δ)
+        = (α * δ - β * γ) * (y - x) / ((γ * x + δ) * (γ * y + δ)) := by
+    intro x y hx hy
+    rw [div_sub_div _ _ hy hx, div_eq_div_iff (mul_ne_zero hy hx) (mul_ne_zero hx hy)]
+    ring
+  unfold crossRatio
+  rw [key x₁ x₂ h₁ h₂, key x₃ x₄ h₃ h₄, key x₁ x₃ h₁ h₃, key x₂ x₄ h₂ h₄]
+  set K : ℝ := (α * δ - β * γ) ^ 2 / ((γ * x₁ + δ) * (γ * x₂ + δ) * (γ * x₃ + δ) * (γ * x₄ + δ))
+    with hK
+  have hK0 : K ≠ 0 := by
+    rw [hK]
+    exact div_ne_zero (pow_ne_zero 2 hdet) (mul_ne_zero (mul_ne_zero (mul_ne_zero h₁ h₂) h₃) h₄)
+  have e1 : (α * δ - β * γ) * (x₂ - x₁) / ((γ * x₁ + δ) * (γ * x₂ + δ)) *
+      ((α * δ - β * γ) * (x₄ - x₃) / ((γ * x₃ + δ) * (γ * x₄ + δ)))
+      = K * ((x₂ - x₁) * (x₄ - x₃)) := by
+    rw [hK]; field_simp
+  have e2 : (α * δ - β * γ) * (x₃ - x₁) / ((γ * x₁ + δ) * (γ * x₃ + δ)) *
+      ((α * δ - β * γ) * (x₄ - x₂) / ((γ * x₂ + δ) * (γ * x₄ + δ)))
+      = K * ((x₃ - x₁) * (x₄ - x₂)) := by
+    rw [hK]; field_simp
+  rw [e1, e2, mul_div_mul_left _ _ hK0]
+
+/-- Two equal intervals of length `L`, separated by `s` times their length, have cross ratio
+`1/(1+s)²`. -/
+theorem crossRatio_equal_intervals (a : ℝ) {L : ℝ} (s : ℝ) (hL : L ≠ 0) :
+    crossRatio a (a + L) (a + L + s * L) (a + L + s * L + L) = 1 / (1 + s) ^ 2 := by
+  unfold crossRatio
+  have e : (a + L - a) * (a + L + s * L + L - (a + L + s * L)) /
+      ((a + L + s * L - a) * (a + L + s * L + L - (a + L)))
+      = (L * L) * 1 / ((L * L) * (1 + s) ^ 2) := by
+    congr 1 <;> ring
+  rw [e, mul_div_mul_left _ _ (mul_ne_zero hL hL)]
+
+/-- "The first line [of Eq. (3)] uses two equal intervals separated by `(√2 - 1)` times their
+length": such intervals have cross ratio `1/2`. -/
+theorem crossRatio_equal_intervals_sqrt_two (a : ℝ) {L : ℝ} (hL : L ≠ 0) :
+    crossRatio a (a + L) (a + L + (√2 - 1) * L) (a + L + (√2 - 1) * L + L) = 1 / 2 := by
+  rw [crossRatio_equal_intervals a (√2 - 1) hL]
+  have : (1 + (√2 - 1)) ^ 2 = 2 := by
+    rw [add_sub_cancel]; exact Real.sq_sqrt (by norm_num)
+  rw [this]
+
+/-- Two unit intervals `[0, 1]` and `[√2, √2 + 1]`, separated by `√2 - 1`, have cross ratio
+`1/2`. -/
+theorem crossRatio_unit_intervals : crossRatio 0 1 √2 (√2 + 1) = 1 / 2 := by
+  have := crossRatio_equal_intervals_sqrt_two 0 (one_ne_zero (α := ℝ))
+  convert this using 2 <;> ring
+
+/-- Conversely, among equal intervals with separation `s ≥ 0` times their length, the cross ratio
+is `1/2` only for `s = √2 - 1`. -/
+theorem crossRatio_equal_intervals_eq_half_iff (a : ℝ) {L s : ℝ} (hL : L ≠ 0) (hs : 0 ≤ s) :
+    crossRatio a (a + L) (a + L + s * L) (a + L + s * L + L) = 1 / 2 ↔ s = √2 - 1 := by
+  rw [crossRatio_equal_intervals a s hL]
+  have h2 : (0 : ℝ) ≤ 2 := by norm_num
+  have hpos : 0 < 1 + s := by linarith
+  constructor
+  · intro h
+    have h' : (1 + s) ^ 2 = 2 := by
+      have := congrArg (fun y : ℝ => y⁻¹) h
+      simpa using this
+    have : 1 + s = √2 := by
+      rw [← h', Real.sqrt_sq hpos.le]
+    linarith
+  · rintro rfl
+    rw [add_sub_cancel, Real.sq_sqrt h2]
+
+/-- As the first endpoint is sent to `-∞`, the cross ratio tends to `(x₄ - x₃)/(x₄ - x₂)`. -/
+theorem tendsto_crossRatio_atBot (x₂ x₃ x₄ : ℝ) :
+    Tendsto (fun x₁ => crossRatio x₁ x₂ x₃ x₄) atBot (𝓝 ((x₄ - x₃) / (x₄ - x₂))) := by
+  have h1 : Tendsto (fun x₁ : ℝ => x₃ - x₁) atBot atTop :=
+    tendsto_atTop_add_const_left _ x₃ tendsto_neg_atBot_atTop |>.congr (fun x => by ring)
+  have h2 : Tendsto (fun x₁ : ℝ => (x₂ - x₃) / (x₃ - x₁)) atBot (𝓝 0) :=
+    tendsto_const_nhds.div_atTop h1
+  have h3 : Tendsto (fun x₁ : ℝ => (1 + (x₂ - x₃) / (x₃ - x₁)) * ((x₄ - x₃) / (x₄ - x₂))) atBot
+      (𝓝 ((1 + 0) * ((x₄ - x₃) / (x₄ - x₂)))) :=
+    (tendsto_const_nhds.add h2).mul tendsto_const_nhds
+  rw [add_zero, one_mul] at h3
+  refine h3.congr' ?_
+  filter_upwards [eventually_lt_atBot x₃] with x₁ hx
+  have : x₃ - x₁ ≠ 0 := by linarith [sub_pos.2 hx]
+  unfold crossRatio
+  rw [mul_div_mul_comm]
+  congr 1
+  field_simp
+  ring
+
+/-- As the first endpoint is sent to `+∞`, the cross ratio tends to `(x₄ - x₃)/(x₄ - x₂)`. -/
+theorem tendsto_crossRatio_atTop (x₂ x₃ x₄ : ℝ) :
+    Tendsto (fun x₁ => crossRatio x₁ x₂ x₃ x₄) atTop (𝓝 ((x₄ - x₃) / (x₄ - x₂))) := by
+  have h1 : Tendsto (fun x₁ : ℝ => x₁ - x₃) atTop atTop :=
+    tendsto_atTop_add_const_right _ (-x₃) tendsto_id |>.congr (fun x => by simp [sub_eq_add_neg])
+  have h2 : Tendsto (fun x₁ : ℝ => (x₃ - x₂) / (x₁ - x₃)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop h1
+  have h3 : Tendsto (fun x₁ : ℝ => (1 + (x₃ - x₂) / (x₁ - x₃)) * ((x₄ - x₃) / (x₄ - x₂))) atTop
+      (𝓝 ((1 + 0) * ((x₄ - x₃) / (x₄ - x₂)))) :=
+    (tendsto_const_nhds.add h2).mul tendsto_const_nhds
+  rw [add_zero, one_mul] at h3
+  refine h3.congr' ?_
+  filter_upwards [eventually_gt_atTop x₃] with x₁ hx
+  have h4 : x₁ - x₃ ≠ 0 := by linarith [sub_pos.2 hx]
+  have h5 : x₃ - x₁ ≠ 0 := by linarith [sub_pos.2 hx]
+  unfold crossRatio
+  rw [mul_div_mul_comm]
+  congr 1
+  field_simp
+  ring
+
+/-- The cross ratio with first endpoint at the point at infinity of the real line:
+as `|x₁| → ∞`, the cross ratio tends to `(x₄ - x₃)/(x₄ - x₂)`. -/
+theorem tendsto_crossRatio_cobounded (x₂ x₃ x₄ : ℝ) :
+    Tendsto (fun x₁ => crossRatio x₁ x₂ x₃ x₄) (cobounded ℝ) (𝓝 ((x₄ - x₃) / (x₄ - x₂))) := by
+  rw [Metric.cobounded_eq_cocompact, cocompact_eq_atBot_atTop]
+  exact (tendsto_crossRatio_atBot x₂ x₃ x₄).sup (tendsto_crossRatio_atTop x₂ x₃ x₄)
+
+/-! ## The configuration of Sec. S3 -/
+
+/-- The value of the cross ratio of the pairs `(∞, 0)` and `(1/√2, √2)` of Sec. S3:
+`(√2 - 1/√2)/√2 = 1/2`. -/
+theorem S3_crossRatio_value : (√2 - 1 / √2) / √2 = 1 / 2 := by
+  have h : √2 ≠ 0 := by positivity
+  have h2 : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
+  field_simp
+  nlinarith
+
+/-- Sec. S3: "the two pairs `(∞, 0)` and `(1/√2, √2)` have cross ratio `1/2`": the limit
+`x₁ → -∞` of the cross ratio of `(x₁, 0, 1/√2, √2)` is `1/2`. -/
+theorem tendsto_crossRatio_S3_atBot :
+    Tendsto (fun x₁ => crossRatio x₁ 0 (1 / √2) √2) atBot (𝓝 (1 / 2)) := by
+  have := tendsto_crossRatio_atBot 0 (1 / √2) √2
+  rwa [sub_zero, S3_crossRatio_value] at this
+
+/-- The same limit as `x₁ → +∞`. -/
+theorem tendsto_crossRatio_S3_atTop :
+    Tendsto (fun x₁ => crossRatio x₁ 0 (1 / √2) √2) atTop (𝓝 (1 / 2)) := by
+  have := tendsto_crossRatio_atTop 0 (1 / √2) √2
+  rwa [sub_zero, S3_crossRatio_value] at this
+
+/-- Sec. S3: "the two pairs `(∞, 0)` and `(1/√2, √2)` have cross ratio `1/2`", with `∞` the point
+at infinity of the real line (`|x₁| → ∞`). -/
+theorem tendsto_crossRatio_S3 :
+    Tendsto (fun x₁ => crossRatio x₁ 0 (1 / √2) √2) (cobounded ℝ) (𝓝 (1 / 2)) := by
+  have := tendsto_crossRatio_cobounded 0 (1 / √2) √2
+  rwa [sub_zero, S3_crossRatio_value] at this
+
+/-- The Sec. S3 configuration is Möbius equivalent to the two unit intervals `[0, 1]`,
+`[√2, √2 + 1]` separated by `√2 - 1` (the configuration used for the first line of Eq. (3)): the
+Möbius map `x ↦ (√2 + 1)(x - 1)/x` sends `0, 1, √2, √2 + 1` to `∞, 0, 1/√2, √2`, and it preserves
+the cross ratio. -/
+theorem crossRatio_S3_eq {x₁ : ℝ} (hx₁ : x₁ ≠ 0) :
+    crossRatio ((√2 + 1) * (x₁ - 1) / x₁) 0 (1 / √2) √2 = crossRatio x₁ 1 √2 (√2 + 1) := by
+  have h : √2 ≠ 0 := by positivity
+  have h2 : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
+  have h3 : √2 + 1 ≠ 0 := by positivity
+  have hm := crossRatio_mobius (α := √2 + 1) (β := -(√2 + 1)) (γ := 1) (δ := 0)
+    (x₁ := x₁) (x₂ := 1) (x₃ := √2) (x₄ := √2 + 1)
+    (by simpa using h3) (by simpa using hx₁) (by simp) (by simp) (by simpa using h3)
+  rw [← hm]
+  have e1 : ((√2 + 1) * x₁ + -(√2 + 1)) / (1 * x₁ + 0) = (√2 + 1) * (x₁ - 1) / x₁ := by
+    congr 1 <;> ring
+  have e2 : ((√2 + 1) * 1 + -(√2 + 1)) / (1 * 1 + 0) = 0 := by simp
+  have e3 : ((√2 + 1) * √2 + -(√2 + 1)) / (1 * √2 + 0) = 1 / √2 := by
+    field_simp; nlinarith
+  have e4 : ((√2 + 1) * (√2 + 1) + -(√2 + 1)) / (1 * (√2 + 1) + 0) = √2 := by
+    field_simp; ring
+  rw [e1, e2, e3, e4]
+
+/-- Reflection in the circle `|w - √2| = 1` (the boundary of the disk of Sec. S3):
+`w ↦ √2 + 1/(conj w - √2)`.  (At the centre `w = √2`, whose true image is `∞`, the Lean value is
+`√2` by the convention `1/0 = 0`.) -/
+noncomputable def circleReflection (w : ℂ) : ℂ :=
+  ((√2 : ℝ) : ℂ) + 1 / (conj w - ((√2 : ℝ) : ℂ))
+
+/-- The reflection maps the branch point `0` to `1/√2`. -/
+theorem circleReflection_zero : circleReflection 0 = ((1 / √2 : ℝ) : ℂ) := by
+  have h : (√2 : ℝ) ≠ 0 := by positivity
+  have h2 : (√2 : ℝ) * √2 = 2 := Real.mul_self_sqrt (by norm_num)
+  unfold circleReflection
+  rw [map_zero, zero_sub, ← Complex.ofReal_neg, ← Complex.ofReal_one, ← Complex.ofReal_div,
+    ← Complex.ofReal_add]
+  congr 1
+  field_simp
+  nlinarith
+
+/-- "The cap coordinate `ζ = w - √2` makes this reflection `ζ ↦ 1/ζ̄`." -/
+theorem circleReflection_add_sqrt_two (ζ : ℂ) :
+    circleReflection (ζ + ((√2 : ℝ) : ℂ)) - ((√2 : ℝ) : ℂ) = 1 / conj ζ := by
+  unfold circleReflection
+  rw [map_add, Complex.conj_ofReal]
+  ring
+
+/-- The same statement written with `w`: `R(w) - √2 = 1 / conj (w - √2)`. -/
+theorem circleReflection_sub_sqrt_two (w : ℂ) :
+    circleReflection w - ((√2 : ℝ) : ℂ) = 1 / conj (w - ((√2 : ℝ) : ℂ)) := by
+  have := circleReflection_add_sqrt_two (w - ((√2 : ℝ) : ℂ))
+  rwa [sub_add_cancel] at this
+
+/-- `|R(w) - √2| = 1/|w - √2|`: the map is an inversion in the circle `|w - √2| = 1`. -/
+theorem norm_circleReflection_sub (w : ℂ) :
+    ‖circleReflection w - ((√2 : ℝ) : ℂ)‖ = 1 / ‖w - ((√2 : ℝ) : ℂ)‖ := by
+  rw [circleReflection_sub_sqrt_two, norm_div, norm_one, RCLike.norm_conj]
+
+/-- The reflection fixes the circle `|w - √2| = 1` pointwise. -/
+theorem circleReflection_of_norm_eq_one {w : ℂ} (hw : ‖w - ((√2 : ℝ) : ℂ)‖ = 1) :
+    circleReflection w = w := by
+  have h := circleReflection_sub_sqrt_two w
+  have h1 : (w - ((√2 : ℝ) : ℂ)) * conj (w - ((√2 : ℝ) : ℂ)) = 1 := by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hw]; norm_num
+  have h0 : conj (w - ((√2 : ℝ) : ℂ)) ≠ 0 := by
+    intro h0; rw [h0, mul_zero] at h1; exact zero_ne_one h1
+  have h2 : circleReflection w - ((√2 : ℝ) : ℂ) = w - ((√2 : ℝ) : ℂ) := by
+    rw [h, eq_comm, eq_div_iff h0, h1]
+  exact sub_left_injective h2
+
+/-- The reflection is an involution.  (For `w ≠ √2` this is the geometric statement; at the centre
+`w = √2` it holds by the convention `1/0 = 0`.) -/
+theorem circleReflection_circleReflection (w : ℂ) :
+    circleReflection (circleReflection w) = w := by
+  have h1 := circleReflection_sub_sqrt_two (circleReflection w)
+  rw [circleReflection_sub_sqrt_two w, map_div₀, map_one, Complex.conj_conj, one_div_one_div] at h1
+  exact sub_left_injective h1
+
+/-- The reflection maps the exterior of the closed disk into the open disk `|w - √2| < 1`. -/
+theorem norm_circleReflection_sub_lt_one {w : ℂ} (hw : 1 < ‖w - ((√2 : ℝ) : ℂ)‖) :
+    ‖circleReflection w - ((√2 : ℝ) : ℂ)‖ < 1 := by
+  rw [norm_circleReflection_sub, div_lt_one (by linarith)]
+  exact hw
+
+/-- The branch point `0` lies strictly outside the closed disk `|w - √2| ≤ 1`: `|0 - √2| > 1`. -/
+theorem one_lt_norm_zero_sub_sqrt_two : 1 < ‖(0 : ℂ) - ((√2 : ℝ) : ℂ)‖ := by
+  rw [zero_sub, norm_neg, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg 2)]
+  exact Real.lt_sqrt_of_sq_lt (by norm_num)
+
+/-- "[The disk `|w - √2| < 1`] contains neither branch point": `0` is outside the disk (the other
+branch point `∞` is outside any disk). -/
+theorem zero_notMem_capDisk : (0 : ℂ) ∉ Metric.ball (((√2 : ℝ) : ℂ)) 1 := by
+  rw [Metric.mem_ball, dist_eq_norm, not_lt]
+  exact one_lt_norm_zero_sub_sqrt_two.le
+
+/-- The image `1/√2` of the branch point `0` lies inside the disk `|w - √2| < 1`. -/
+theorem circleReflection_zero_mem_capDisk :
+    circleReflection 0 ∈ Metric.ball (((√2 : ℝ) : ℂ)) 1 := by
+  rw [Metric.mem_ball, dist_eq_norm]
+  exact norm_circleReflection_sub_lt_one one_lt_norm_zero_sub_sqrt_two
+
+/-- The reflection maps the branch point `∞` to `√2` (the centre of the disk):
+`R(w) → √2` as `|w| → ∞`. -/
+theorem tendsto_circleReflection_cobounded :
+    Tendsto circleReflection (cobounded ℂ) (𝓝 ((√2 : ℝ) : ℂ)) := by
+  have h1 : Tendsto (fun w : ℂ => ‖conj w - ((√2 : ℝ) : ℂ)‖) (cobounded ℂ) atTop := by
+    have h : Tendsto (fun w : ℂ => ‖w‖ - ‖((√2 : ℝ) : ℂ)‖) (cobounded ℂ) atTop :=
+      tendsto_atTop_add_const_right _ _ tendsto_norm_cobounded_atTop
+    refine tendsto_atTop_mono (fun w => ?_) h
+    have := norm_sub_norm_le (conj w) ((√2 : ℝ) : ℂ)
+    rwa [RCLike.norm_conj] at this
+  have h2 : Tendsto (fun w : ℂ => (conj w - ((√2 : ℝ) : ℂ))⁻¹) (cobounded ℂ) (𝓝 0) :=
+    tendsto_inv₀_cobounded.comp (tendsto_norm_atTop_iff_cobounded.1 h1)
+  have h3 := (tendsto_const_nhds (x := ((√2 : ℝ) : ℂ))).add h2
+  rw [add_zero] at h3
+  refine h3.congr (fun w => ?_)
+  unfold circleReflection
+  rw [one_div]
 
 end ImpurityBound

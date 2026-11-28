@@ -68,7 +68,8 @@ For `0 < s < √3/2`, `C = threeDiskC s = 3/(2s²) - 1`, `a = innerRadius C`, `d
   radius `a'` centred at `±p`), invariance of the inversive distance forces
   `a' = innerRadius C` and `|p| = innerDist C`.  `normalMatrix_normal_form` shows that the
   explicit `normalMap s` (the Möbius transformation of the invertible matrix `normalMatrix s`)
-  satisfies the hypotheses, so the two routes agree.
+  satisfies the hypotheses, so the two routes agree.  `exists_three_disks_normal_form` is the
+  existential packaging ("there is a Möbius transformation `M` and a point `p`, `|p| = d`").
 
 ## Remarks on faithfulness
 
@@ -1778,6 +1779,46 @@ theorem normalMatrix_normal_form {s : ℝ} (hs0 : 0 < s) (hs : s < √3 / 2) :
   · intro z hz
     rw [mobius_normalMatrix]
     exact normalMap_inner_disk_iff' hs0 hs1 (hpole z hz)
+
+/-- **Existence of the normal form** (Sec. S4, third paragraph), in existential form: for
+`0 < s < √3/2` there are a Möbius transformation `M` (given by an invertible matrix) and a point
+`p` with `|p| = d` such that `M` maps the circle `|z - 1| = s` to the unit circle and the disk
+`|z - 1| < s` to `{|w| > 1}`, maps the disks `|z - ω| < s`, `|z - ω²| < s` to the disks
+`|w - p| < a`, `|w + p| < a`, and intertwines `z ↦ conj z` with the reflection `w ↦ -conj w`,
+which exchanges the two inner disks.  Here `a = innerRadius C`, `d = innerDist C`,
+`C = threeDiskC s`. -/
+theorem exists_three_disks_normal_form {s : ℝ} (hs0 : 0 < s) (hs : s < √3 / 2) :
+    ∃ (M : Matrix (Fin 2) (Fin 2) ℂ) (p : ℂ), M.det ≠ 0 ∧
+      ‖p‖ = innerDist (threeDiskC s) ∧
+      (∀ z, M 1 0 * z + M 1 1 ≠ 0 → (‖z - 1‖ = s ↔ ‖mobius M z‖ = 1)) ∧
+      (∀ z, M 1 0 * z + M 1 1 ≠ 0 → (‖z - 1‖ < s ↔ 1 < ‖mobius M z‖)) ∧
+      (∀ z, M 1 0 * z + M 1 1 ≠ 0 →
+        (‖z - ω‖ < s ↔ ‖mobius M z - p‖ < innerRadius (threeDiskC s))) ∧
+      (∀ z, M 1 0 * z + M 1 1 ≠ 0 →
+        (‖z - ω ^ 2‖ < s ↔ ‖mobius M z + p‖ < innerRadius (threeDiskC s))) ∧
+      (∀ z, mobius M (conj z) = -conj (mobius M z)) ∧
+      (∀ w : ℂ, ‖-conj w‖ = ‖w‖ ∧ ‖-conj w - p‖ = ‖w + p‖) := by
+  have hs1 : s < 1 := lt_one_of_lt_sqrt_three_div_two hs
+  have hd := innerDist_pos (by linarith [one_lt_threeDiskC hs0 hs] : (1 : ℝ) / 2 ≤ threeDiskC s)
+  obtain ⟨hdet, hout, hin1, hin2⟩ := normalMatrix_normal_form hs0 hs
+  obtain ⟨-, -, hcirc, -, -, -, -, -, hconj, hrefl⟩ := three_disks_normal_form hs0 hs
+  have hpole : ∀ z : ℂ, normalMatrix s 1 0 * z + normalMatrix s 1 1 ≠ 0 →
+      z ≠ (normalKappa s : ℂ) := by
+    intro z hz hzk
+    apply hz
+    have e10 : normalMatrix s 1 0 = 1 := rfl
+    have e11 : normalMatrix s 1 1 = -(normalKappa s : ℂ) := rfl
+    rw [e10, e11, hzk]
+    ring
+  refine ⟨normalMatrix s, (innerDist (threeDiskC s) : ℂ), hdet, ?_, ?_, hout, hin1, hin2, ?_,
+    hrefl⟩
+  · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos hd]
+  · intro z hz
+    rw [mobius_normalMatrix]
+    exact hcirc z (hpole z hz)
+  · intro z
+    rw [mobius_normalMatrix, mobius_normalMatrix]
+    exact hconj z
 
 end map
 

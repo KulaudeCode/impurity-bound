@@ -96,8 +96,10 @@ structure Hyp (G : ℕ → ℝ → ℝ) (f : ℝ → ℝ) (c K gap : ℝ) : Prop
 
 /-! ### Elementary facts about the constants -/
 
+/-- The decay rate is positive. -/
 theorem rate_pos (gap : ℝ) : 0 < rate gap := Real.exp_pos _
 
+/-- The decay rate is `< 1` for a positive gap. -/
 theorem rate_lt_one {gap : ℝ} (hgap : 0 < gap) : rate gap < 1 := by
   unfold rate
   rw [Real.exp_lt_one_iff]
@@ -105,9 +107,11 @@ theorem rate_lt_one {gap : ℝ} (hgap : 0 < gap) : rate gap < 1 := by
   have : 0 < 4 * Real.pi * gap / 9 := by positivity
   linarith
 
+/-- Powers of the decay rate are `≤ 1`. -/
 theorem rate_pow_le_one {gap : ℝ} (hgap : 0 < gap) (n : ℕ) : rate gap ^ n ≤ 1 :=
   pow_le_one₀ (rate_pos gap).le (rate_lt_one hgap).le
 
+/-- The constant in `J_m''' = O(m³)` is nonnegative. -/
 theorem thirdConst_nonneg (c K S : ℝ) : 0 ≤ thirdConst c K S := by
   unfold thirdConst
   have := Real.pi_pos
@@ -167,6 +171,7 @@ theorem K_nonneg (h : Hyp G f c K gap) : 0 ≤ K := by
   obtain ⟨h1, h2⟩ := h.approx 4 le_rfl 1 ⟨by norm_num, by norm_num⟩
   exact (mul_nonneg_iff_of_pos_right (Real.exp_pos _)).1 (h1.trans h2)
 
+/-- The constant in `J_m = J + O(e^{-δm})` is nonnegative. -/
 theorem approxConst_nonneg (h : Hyp G f c K gap) : 0 ≤ approxConst K gap :=
   mul_nonneg h.K_nonneg (Real.exp_pos _).le
 
@@ -211,6 +216,7 @@ theorem contDiffOn_Jm (h : Hyp G f c K gap) {m : ℕ} (hm : 4 ≤ m) :
   show (6 : ℝ) * x ≠ 0
   positivity
 
+/-- `J_m` is smooth at every `w > 0`. -/
 theorem contDiffAt_Jm (h : Hyp G f c K gap) {m : ℕ} (hm : 4 ≤ m) {w : ℝ} (hw : 0 < w) :
     ContDiffAt ℝ ∞ (Jm G c m) w :=
   (h.contDiffOn_Jm hm).contDiffAt (Ioi_mem_nhds hw)
