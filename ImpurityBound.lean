@@ -11,6 +11,7 @@ import ImpurityBound.Analysis.CenteredDifference
 import ImpurityBound.Analysis.DirichletTestFunctions
 import ImpurityBound.Analysis.DiscreteLaplace
 import ImpurityBound.Analysis.LogConvex
+import ImpurityBound.Combinatorics.Mednykh
 import ImpurityBound.Combinatorics.SurfaceGroupCount
 import ImpurityBound.CompactBoson.Theta
 import ImpurityBound.Geometry.Assembly

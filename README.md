@@ -102,7 +102,8 @@ GitHub Actions(`.github/workflows/lean.yml`)でも同じビルドと監査を実
 | 式 (20) | `Orbifold.sUV_eq` | `Orbifold/Main.lean` |
 | 式 (21) | `Orbifold.eq21`, `I3_ge_of_main_bound`, `I3_le_of_S6`, `I2_le_of_S6` | `Orbifold/Main.lean` |
 | 式 (22) | `Orbifold.eq22`, `entropy_loss_le`, `entropy_loss_uniform_field` | `Orbifold/Main.lean` |
-| 式 (22) 後の最適性の注意 | `Orbifold.coefficient_one_optimal`, `no_bound_from_I2` | `Orbifold/Main.lean` |
+| 式 (22) 後の最適性の注意 | `Orbifold.coefficient_one_optimal`, `no_bound_from_I2`, `coefficient_lt_one_impossible` | `Orbifold/Main.lean`, `Orbifold/Link.lean` |
+| 式 (21), (22) を `main_theorem` から導出(`c = N/2` の `BoundaryFlow` に対して) | `Orbifold.I3fun_ge_of_flow`, `entropy_loss_le_of_flow`, `eq22_of_flows` | `Orbifold/Link.lean` |
 
 ### 補足資料
 
@@ -121,6 +122,7 @@ GitHub Actions(`.github/workflows/lean.yml`)でも同じビルドと監査を実
 | S5:中心差分の不等式 | `centered_difference_bound` | `Analysis/CenteredDifference.lean` |
 | S5:熱容量の消失 | `heat_capacity_vanishes` | `Thermo/HeatCapacity.lean` |
 | S5:3 次キュムラントの評価 | `abs_iteratedDeriv_three_log_laplaceSum_le` | `Analysis/DiscreteLaplace.lean` |
+| S6:指標公式 `#Hom(π₁(Σ_g),S_N)/(N!)^g = (N!)^{g-1} ∑_R (dim R)^{2-2g}` | `Mednykh.symmetric_group_formula`, `Mednykh.frobenius_mednykh_irreducible`, `Mednykh.mednykh_formula` | `Combinatorics/Mednykh.lean` |
 | S6:トーラス・種数 2 の数え上げ、`p(N) ≤ 2^N` | `card_commuting_pairs`, `card_genus_two_lower`, `card_genus_two_upper`, `card_conjClasses_perm`, `card_partition_le_two_pow` | `Combinatorics/SurfaceGroupCount.lean` |
 | S6:式 (S8)(一重項への射影) | `singlet_bounds`, `permTrace_eq_prod_cycles`, `orbifoldSum_eq_sym` | `Orbifold/Singlet.lean` |
 
@@ -130,9 +132,12 @@ GitHub Actions(`.github/workflows/lean.yml`)でも同じビルドと監査を実
   定理 `BoundaryFlow.eq1` として証明しています(極限の一意性により両者は同じ量です)。
 * **`log z_B` の `C²` 性**:論文は `C_B = T ∂_T s_B` を使いますが、形式化では 2 階微分可能性を
   仮定せず、S5 節の議論から導出しています(`contDiffOn_log_zB`)。
-* **S6 節の指標公式**:論文は `#Hom(π₁(Σ_g), S_N)` の評価に指標公式を引用していますが、
-  論文が実際に使う帰結(トーラスの重み `p(N)`、種数 2 の重みが `N!` と `N!·p(N)` の間)は
-  初等的な数え上げで直接証明しています。
+* **S6 節の指標公式**:論文が引用している指標公式
+  `#Hom(π₁(Σ_g), S_N)/(N!)^g = (N!)^{g-1} ∑_R (dim R)^{2-2g}` は、任意の有限群に対する
+  Frobenius–Mednykh 公式として証明しています(`Combinatorics/Mednykh.lean`。Mathlib の
+  Wedderburn–Artin の定理と Maschke の定理から、既約表現全体にわたる和として導出)。
+  論文が実際に使う帰結(トーラスの重み `p(N)`、種数 2 の重みが `N!` と `N!·p(N)` の間)は、
+  それとは独立に初等的な数え上げでも証明しています(`Combinatorics/SurfaceGroupCount.lean`)。
 * **Lean の慣習**:`Real.log`、`Real.sqrt`、除算は定義域の外でジャンク値 `0` を返すため、
   必要な箇所には正値性の仮定(`0 < R` など)が付いています。
 * 各モジュール冒頭の docstring に、対応する論文の箇所と、論文の記述との細かな差異
