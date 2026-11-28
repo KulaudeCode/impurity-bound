@@ -32,8 +32,8 @@ of the paper holds for the constants of `Constants.lean`.  Sentence by sentence:
   `s_* = 2b/(1 + b²) = sin(π/12)`" and "`C = 3/(2s_*²) - 1`":
   `Cinv_eq_sStar`, `threeDiskC_sStar`, `innerRadius_sStar`, `innerDist_sStar` (the generic
   parameters of `Mobius.lean` at `s = sStar` are the constants of `Constants.lean`), and the
-  closed forms `normalKappa_sStar` (`κ = cos(π/12)`), `normalMu_sStar` (`μ = tan(π/24) = b`) of
-  the explicit Möbius transformation `M z = i μ (z + κ)/(z - κ)`.
+  closed forms `normalKappa_sStar` (`κ = cos(π/12)`), `normalMu_sStar` (`μ = tan(π/24) = b`),
+  `normalMap_sStar_apply` of the explicit Möbius transformation `M z = i μ (z + κ)/(z - κ)`.
 * "Use the reflection-invariant circle as the outer unit circle and place the origin at the
   hyperbolic midpoint of the two inner disk centers.  Their Euclidean centers are then opposite,
   at distance `d` from zero, and their radii are equal to `a`":
@@ -42,7 +42,9 @@ of the paper holds for the constants of `Constants.lean`.  Sentence by sentence:
   minus the two closed inner disks: the unit circle is "seen from inside"),
   `exists_three_disks_normal_form_sStar` (existential form), and
   `normal_form_params_forced_sStar` (*any* Möbius transformation bringing the three disks of
-  radius `s_*` to such a normal form has `a = aStar` and `|p| = dStar`).
+  radius `s_*` to such a normal form has `a = aStar` and `|p| = dStar`), and
+  `inner_disks_hyperbolic_centers` (in the normal form the origin is the hyperbolic midpoint of
+  the two inner disks: they are hyperbolic disks of equal radius about opposite points `±h`).
 * "Every pair of circles has the same inversive distance `C`, which can be evaluated in either
   set of coordinates, `C = 3/(2s_*²) - 1 = (2d² - a²)/a² = (1 - d² + a²)/(2a)`":
   `inversive_chain_sStar`, `inversiveDist_normal_form_star`.
@@ -58,7 +60,7 @@ of the paper holds for the constants of `Constants.lean`.  Sentence by sentence:
     centred disk of radius `e^{-ℓ}` onto the disk of centre `c` and radius `A`, then Eq. (S3)
     holds with `|c|`, `A` in place of `qd`, `qa`), `exists_diskAut_image_center` (existence for a
     complex centre), `pos_of_diskAut_image_subset`, `disk_eq_disk`, `diskAut_injOn`,
-    `exists_diskAut_eq`, `diskAut_image_annulus`;
+    `exists_diskAut_eq`, `diskAut_image_annulus`, `diskAut_neg_neg`, `diskAut_neg_image`;
   - for the constants: `rescaled_disk_is_diskAut_image` (the rescaled inner disk *is* the image
     of the centred disk of radius `e^{-ellStar}` under a disk automorphism with
     `(1 + |z₀|²)/(1 - |z₀|²) = lamStar`), `diskAut_params_star` (the same with a real parameter
@@ -142,6 +144,14 @@ theorem normalMu_sStar : normalMu sStar = Real.tan (π / 24) := by
     Real.tan_eq_sin_div_cos]
   field_simp
   ring
+
+/-- The normalising Möbius transformation at `s = s_*`, explicitly:
+`M z = i tan(π/24) (z + cos(π/12))/(z - cos(π/12))`. -/
+theorem normalMap_sStar_apply (z : ℂ) :
+    normalMap sStar z =
+      Complex.I * (Real.tan (π / 24) : ℂ) * (z + (Real.cos (π / 12) : ℂ)) /
+        (z - (Real.cos (π / 12) : ℂ)) := by
+  rw [normalMap, normalMu_sStar, normalKappa_sStar]
 
 /-! ### The normal form of the three disks of radius `s_*` -/
 
@@ -453,6 +463,25 @@ theorem diskAut_image_annulus {z₀ : ℂ} (hz : ‖z₀‖ < 1) {ρ : ℝ} (hρ
     have := (himg _).mp ⟨z, hcon, rfl⟩
     linarith
 
+/-- Disk automorphisms with opposite parameters are conjugate under the rotation `z ↦ -z`. -/
+theorem diskAut_neg_neg (z₀ z : ℂ) : diskAut (-z₀) (-z) = -diskAut z₀ z := by
+  unfold diskAut
+  rw [map_neg, neg_mul_neg, ← neg_add, neg_div]
+
+/-- If `diskAut z₀` maps the centred disk of radius `ρ` onto the disk of centre `c` and radius
+`A`, then `diskAut (-z₀)` maps it onto the opposite disk, of centre `-c` and radius `A`. -/
+theorem diskAut_neg_image {z₀ : ℂ} {ρ : ℝ} {c : ℂ} {A : ℝ}
+    (himg : ∀ w : ℂ, (∃ z, ‖z‖ < ρ ∧ diskAut z₀ z = w) ↔ ‖w - c‖ < A) (w : ℂ) :
+    (∃ z, ‖z‖ < ρ ∧ diskAut (-z₀) z = w) ↔ ‖w + c‖ < A := by
+  have h := himg (-w)
+  rw [show -w - c = -(w + c) by ring, norm_neg] at h
+  rw [← h]
+  constructor
+  · rintro ⟨z, hz, rfl⟩
+    exact ⟨-z, by rwa [norm_neg], by rw [← diskAut_neg_neg, neg_neg]⟩
+  · rintro ⟨z, hz, hzw⟩
+    exact ⟨-z, by rwa [norm_neg], by rw [diskAut_neg_neg, hzw, neg_neg]⟩
+
 /-! ### The rescaling by `q = e^{π/3}` -/
 
 /-- Multiplication by `q = e^{π/3}` multiplies moduli by `q`. -/
@@ -489,6 +518,26 @@ theorem rescaled_disk_subset_unit_ball {p w : ℂ} (hp : ‖p‖ = dStar)
     rwa [add_sub_cancel] at this
   have h2 := qStar_mul_lt_one
   rw [norm_qStar_mul, hp] at h1
+  linarith
+
+/-! ### The origin is the hyperbolic midpoint of the inner disks -/
+
+/-- "place the origin at the hyperbolic midpoint of the two inner disk centers" (Sec. S4): in the
+normal form the two inner disks (radius `aStar`, opposite Euclidean centres `±p`, `|p| = dStar`)
+are the images of one and the same centred disk `|z| < ρ` under the two disk automorphisms
+`diskAut h` and `diskAut (-h)`.  In other words they are hyperbolic disks of equal hyperbolic
+radius about the opposite points `h = diskAut h 0` and `-h = diskAut (-h) 0`, whose hyperbolic
+midpoint is the origin (the rotation `w ↦ -w` about the origin is a hyperbolic isometry
+exchanging them). -/
+theorem inner_disks_hyperbolic_centers {p : ℂ} (hp : ‖p‖ = dStar) :
+    ∃ (h : ℂ) (ρ : ℝ), ‖h‖ < 1 ∧ 0 < ρ ∧ ρ < 1 ∧ diskAut h 0 = h ∧ diskAut (-h) 0 = -h ∧
+      (∀ w : ℂ, (∃ z, ‖z‖ < ρ ∧ diskAut h z = w) ↔ ‖w - p‖ < aStar) ∧
+      (∀ w : ℂ, (∃ z, ‖z‖ < ρ ∧ diskAut (-h) z = w) ↔ ‖w + p‖ < aStar) := by
+  have hlt : ‖p‖ + aStar < 1 := by rw [hp]; exact dStar_add_aStar_lt_one
+  obtain ⟨h, ℓ, hh, hℓ, himg⟩ := exists_diskAut_image_center aStar_pos hlt
+  refine ⟨h, Real.exp (-ℓ), hh, Real.exp_pos _, ?_, diskAut_zero h, diskAut_zero (-h), himg,
+    diskAut_neg_image himg⟩
+  rw [Real.exp_lt_one_iff]
   linarith
 
 /-! ### Eq. (S3) for the constants `ellStar`, `lamStar` -/
@@ -652,6 +701,9 @@ the paper.**  With `ω = exp(2πi/3)`:
   `w ↦ -conj w`, which exchanges the two inner disks.
 * (C') The values `a = aStar`, `d = dStar` are forced: any Möbius transformation with these
   mapping properties onto disks `|w ∓ p| < a'` has `a' = aStar`, `|p| = dStar`.
+* (C'') The origin is the hyperbolic midpoint of the two inner disks: they are the images of one
+  centred disk `|z| < ρ` under two disk automorphisms `diskAut (±h)` with opposite parameters,
+  i.e. hyperbolic disks of equal radius about the opposite points `±h`.
 * (D) `q = e^{π/3}`, `q(d + a) < 1`: an inner disk lies inside the circle of radius `e^{-π/3}`,
   so that the region between the unit circle and the inner disk is the union of the concentric
   annulus `e^{-π/3} ≤ |w| < 1` of logarithmic width `π/3` and the region between the circle of
@@ -702,6 +754,11 @@ theorem geometry_summary :
       (∀ z, M 1 0 * z + M 1 1 ≠ 0 → (‖z - ω‖ < sStar ↔ ‖mobius M z - p‖ < a)) →
       (∀ z, M 1 0 * z + M 1 1 ≠ 0 → (‖z - ω ^ 2‖ < sStar ↔ ‖mobius M z + p‖ < a)) →
       a = aStar ∧ ‖p‖ = dStar) ∧
+    -- (C'') the origin is the hyperbolic midpoint of the two inner disks
+    (∀ p : ℂ, ‖p‖ = dStar →
+      ∃ (h : ℂ) (ρ : ℝ), ‖h‖ < 1 ∧ 0 < ρ ∧ ρ < 1 ∧ diskAut h 0 = h ∧ diskAut (-h) 0 = -h ∧
+        (∀ w : ℂ, (∃ z, ‖z‖ < ρ ∧ diskAut h z = w) ↔ ‖w - p‖ < aStar) ∧
+        (∀ w : ℂ, (∃ z, ‖z‖ < ρ ∧ diskAut (-h) z = w) ↔ ‖w + p‖ < aStar)) ∧
     -- (D) the rescaling by `q = e^{π/3}`
     (qStar = Real.exp (π / 3) ∧ qStar * (dStar + aStar) < 1) ∧
     (∀ p w : ℂ, ‖p‖ = dStar → ‖w - p‖ < aStar → ‖w‖ < Real.exp (-(π / 3))) ∧
@@ -744,6 +801,7 @@ theorem geometry_summary :
     ⟨aStar_pos, aStar_lt_dStar, dStar_add_aStar_lt_one⟩,
     exists_three_disks_normal_form_sStar,
     fun M p a hM ha h1 h2 h3 => normal_form_params_forced_sStar hM ha h1 h2 h3,
+    fun p hp => inner_disks_hyperbolic_centers hp,
     ⟨rfl, qStar_mul_lt_one⟩,
     fun p w hp hw => inner_disk_subset_ball hp hw,
     fun p w hp => unit_disk_minus_inner_disk hp w,
