@@ -37,3 +37,4 @@ import ImpurityBound.Orbifold.Link
 import ImpurityBound.Model.Trivial
 import ImpurityBound.Model.AddImpurity
 import ImpurityBound.Model.FreeBoson.Modular
+import ImpurityBound.Model.FreeBoson.Hilbert
