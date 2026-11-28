@@ -25,7 +25,9 @@ This file formalizes the mathematics of
   `(log 2)/36` at `c = 1`", and the product-theory remark `1/(2R²) ≤ (c-1)/12` for `c = 2`,
   `R ≥ √6`;
 * the claims in the caption of **Fig. 1**: at large radius the slopes of `I⁽³⁾(1/2)` and of
-  `-s_D` with respect to `log R` approach `1` and `1/2`.
+  `-s_D` with respect to `log R` approach `1` and `1/2` (`tendsto_deriv_I3_exp`,
+  `deriv_neg_sD_exp`; also in the weaker ratio forms `tendsto_I3_div_log`,
+  `tendsto_neg_sD_div_log`).
 
 ## What is assumed and what is proved
 
@@ -368,8 +370,8 @@ theorem summable_sign_gauss {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
   have hprod := h2.mul_of_nonneg h1 (fun n => (Real.exp_pos _).le) (fun n => (Real.exp_pos _).le)
   refine Summable.of_norm_bounded hprod (fun p => ?_)
   obtain ⟨m, k⟩ := p
-  simp only [Function.uncurry_apply_pair, norm_mul, norm_zpow, norm_neg, norm_one, _root_.one_zpow,
-    one_mul, Real.norm_eq_abs, Real.abs_exp]
+  simp only [Function.uncurry_apply_pair, norm_mul, norm_zpow, norm_neg, norm_one,
+    _root_.one_zpow, one_mul, Real.norm_eq_abs, Real.abs_exp]
   rw [mul_comm]
 
 /-- **Poisson resummation** (Sec. S1): `ϑ(1/t) = t ϑ(t)` for `t > 0`. -/
@@ -401,7 +403,8 @@ theorem theta_inv {t : ℝ} (ht : 0 < t) : theta (1 / t) = t * theta t := by
     ring
   -- the intermediate signed double series
   have hF : Summable (Function.uncurry fun (m k : ℤ) =>
-      (-1 : ℝ) ^ (k * m) * (Real.exp (-π / s * (k : ℝ) ^ 2) * Real.exp (-π / s₂ * (m : ℝ) ^ 2))) := by
+      (-1 : ℝ) ^ (k * m) *
+        (Real.exp (-π / s * (k : ℝ) ^ 2) * Real.exp (-π / s₂ * (m : ℝ) ^ 2))) := by
     have := summable_sign_gauss (a := π / s) (b := π / s₂) (by positivity) (by positivity)
     simpa only [neg_div] using this
   have step1 : theta (1 / t) = ∑' m : ℤ, ∑' n : ℤ, Real.exp (-π * (1 / t) * qform (m, n)) :=
@@ -746,6 +749,209 @@ theorem first_harmonic_relevant {R : ℝ} (hR : 1 < R) : 1 / R ^ 2 < 1 := by
   rw [div_lt_one (by positivity)]
   nlinarith
 
+/-! ### Fig. 1: slopes with respect to `log R` -/
+
+/-- The termwise derivative of the theta series, `ϑ'(t) = -π ∑ᵥ (vᵀQv) e^{-π t vᵀQv}`. -/
+noncomputable def thetaDeriv (t : ℝ) : ℝ :=
+  ∑' v : ℤ × ℤ, -π * qform v * Real.exp (-π * t * qform v)
+
+theorem pi_qform_mul_exp_le {a : ℝ} (ha : 0 < a) (v : ℤ × ℤ) :
+    π * qform v * Real.exp (-π * a * qform v)
+      ≤ 2 / a * Real.exp (-π * (a / 2) * qform v) := by
+  have h1 : π * (a / 2) * qform v ≤ Real.exp (π * (a / 2) * qform v) := by
+    have := Real.add_one_le_exp (π * (a / 2) * qform v)
+    linarith
+  have h2 : Real.exp (-π * a * qform v)
+      = Real.exp (-π * (a / 2) * qform v) * Real.exp (-π * (a / 2) * qform v) := by
+    rw [← Real.exp_add]; congr 1; ring
+  have h3 : Real.exp (π * (a / 2) * qform v) * Real.exp (-π * (a / 2) * qform v) = 1 := by
+    rw [← Real.exp_add, ← Real.exp_zero]; congr 1; ring
+  have hE : 0 < Real.exp (-π * (a / 2) * qform v) := Real.exp_pos _
+  calc π * qform v * Real.exp (-π * a * qform v)
+      = 2 / a * ((π * (a / 2) * qform v) * Real.exp (-π * (a / 2) * qform v))
+          * Real.exp (-π * (a / 2) * qform v) := by
+        rw [h2]; field_simp
+    _ ≤ 2 / a * (Real.exp (π * (a / 2) * qform v) * Real.exp (-π * (a / 2) * qform v))
+          * Real.exp (-π * (a / 2) * qform v) := by
+        gcongr
+    _ = 2 / a * Real.exp (-π * (a / 2) * qform v) := by rw [h3, mul_one]
+
+theorem summable_pi_qform_mul_exp {t : ℝ} (ht : 0 < t) :
+    Summable (fun v : ℤ × ℤ => π * qform v * Real.exp (-π * t * qform v)) := by
+  refine Summable.of_nonneg_of_le (fun v => ?_) (pi_qform_mul_exp_le ht)
+    ((summable_theta (half_pos ht)).mul_left _)
+  have := qform_nonneg v
+  positivity
+
+/-- `ϑ` is differentiable on `t > 0`, with derivative the termwise differentiated series. -/
+theorem hasDerivAt_theta {t : ℝ} (ht : 0 < t) : HasDerivAt theta (thetaDeriv t) t := by
+  have ha : 0 < t / 2 := by positivity
+  have hu : Summable (fun v : ℤ × ℤ => 2 / (t / 2) * Real.exp (-π * (t / 2 / 2) * qform v)) :=
+    (summable_theta (by positivity)).mul_left _
+  refine hasDerivAt_tsum_of_isPreconnected (t := Set.Ioi (t / 2))
+    (g := fun (v : ℤ × ℤ) (y : ℝ) => Real.exp (-π * y * qform v))
+    (g' := fun (v : ℤ × ℤ) (y : ℝ) => -π * qform v * Real.exp (-π * y * qform v))
+    (y₀ := t) (y := t) hu isOpen_Ioi isPreconnected_Ioi ?_ ?_ ?_ ?_ ?_
+  · intro v y _
+    have h1 : HasDerivAt (fun y : ℝ => -π * y * qform v) (-π * qform v) y := by
+      have := ((hasDerivAt_id y).const_mul (-π)).mul_const (qform v)
+      simpa using this
+    have h2 := h1.exp
+    convert h2 using 1
+    ring
+  · intro v y hy
+    have hq := qform_nonneg v
+    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_neg, abs_of_pos Real.pi_pos,
+      abs_of_nonneg hq, Real.abs_exp]
+    refine le_trans ?_ (pi_qform_mul_exp_le ha v)
+    have hy' : t / 2 ≤ y := le_of_lt hy
+    have hexp : Real.exp (-π * y * qform v) ≤ Real.exp (-π * (t / 2) * qform v) := by
+      apply Real.exp_le_exp.mpr
+      have := mul_nonneg (mul_nonneg Real.pi_pos.le (sub_nonneg.mpr hy')) hq
+      nlinarith
+    have hpq : 0 ≤ π * qform v := mul_nonneg Real.pi_pos.le hq
+    exact mul_le_mul_of_nonneg_left hexp hpq
+  · exact Set.mem_Ioi.mpr (by linarith)
+  · exact summable_theta ht
+  · exact Set.mem_Ioi.mpr (by linarith)
+
+/-- `|ϑ'(t)| ≤ 2 e^π ϑ(1/2) e^{-π t}` for `t ≥ 1`. -/
+theorem abs_thetaDeriv_le {t : ℝ} (ht : 1 ≤ t) :
+    |thetaDeriv t| ≤ 2 * Real.exp π * theta (1 / 2) * Real.exp (-π * t) := by
+  have ht0 : 0 < t := by linarith
+  have hneg : thetaDeriv t = -∑' v : ℤ × ℤ, π * qform v * Real.exp (-π * t * qform v) := by
+    rw [thetaDeriv, ← tsum_neg]
+    refine tsum_congr (fun v => ?_)
+    ring
+  have hnn : 0 ≤ ∑' v : ℤ × ℤ, π * qform v * Real.exp (-π * t * qform v) :=
+    tsum_nonneg (fun v => by have := qform_nonneg v; positivity)
+  rw [hneg, abs_neg, abs_of_nonneg hnn]
+  have hle : ∀ v : ℤ × ℤ, π * qform v * Real.exp (-π * t * qform v)
+      ≤ (2 * Real.exp (-π * (t - 1))) * Real.exp (-π * (1 / 2) * qform v) := by
+    intro v
+    by_cases hv : v = 0
+    · subst hv
+      simp only [qform_zero, mul_zero, zero_mul]
+      positivity
+    · have hq := one_le_qform hv
+      have h1 := pi_qform_mul_exp_le one_pos v
+      have h2 : Real.exp (-π * t * qform v)
+          = Real.exp (-π * 1 * qform v) * Real.exp (-π * (t - 1) * qform v) := by
+        rw [← Real.exp_add]; congr 1; ring
+      have h3 : Real.exp (-π * (t - 1) * qform v) ≤ Real.exp (-π * (t - 1)) := by
+        apply Real.exp_le_exp.mpr
+        have := mul_nonneg (mul_nonneg Real.pi_pos.le (sub_nonneg.mpr ht)) (sub_nonneg.mpr hq)
+        nlinarith
+      have h4 : 0 ≤ π * qform v * Real.exp (-π * 1 * qform v) := by positivity
+      calc π * qform v * Real.exp (-π * t * qform v)
+          = (π * qform v * Real.exp (-π * 1 * qform v)) * Real.exp (-π * (t - 1) * qform v) := by
+            rw [h2]; ring
+        _ ≤ (2 / 1 * Real.exp (-π * (1 / 2) * qform v)) * Real.exp (-π * (t - 1)) :=
+            mul_le_mul h1 h3 (Real.exp_pos _).le (by positivity)
+        _ = (2 * Real.exp (-π * (t - 1))) * Real.exp (-π * (1 / 2) * qform v) := by ring
+  have h5 := (summable_pi_qform_mul_exp ht0).tsum_le_tsum hle
+    ((summable_theta (by norm_num : (0 : ℝ) < 1 / 2)).mul_left _)
+  rw [tsum_mul_left] at h5
+  have h6 : Real.exp (-π * (t - 1)) = Real.exp π * Real.exp (-π * t) := by
+    rw [← Real.exp_add]; congr 1; ring
+  have h7 : theta (1 / 2) = ∑' v : ℤ × ℤ, Real.exp (-π * (1 / 2) * qform v) := rfl
+  rw [← h7, h6] at h5
+  linarith
+
+theorem tendsto_mul_thetaDeriv : Tendsto (fun t => t * thetaDeriv t) atTop (𝓝 0) := by
+  set C : ℝ := 2 * Real.exp π * theta (1 / 2) with hC
+  have hlim : Tendsto (fun t : ℝ => C / π * ((π * t) ^ 1 * Real.exp (-(π * t)))) atTop (𝓝 0) := by
+    have h1 := (Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 1).comp
+      (tendsto_id.const_mul_atTop Real.pi_pos)
+    have h2 := h1.const_mul (C / π)
+    rw [mul_zero] at h2
+    exact h2
+  refine squeeze_zero_norm' ?_ hlim
+  filter_upwards [eventually_ge_atTop (1 : ℝ)] with t ht
+  have ht0 : 0 < t := by linarith
+  have h := abs_thetaDeriv_le ht
+  rw [Real.norm_eq_abs, abs_mul, abs_of_pos ht0]
+  have hpi := Real.pi_pos
+  have : C / π * ((π * t) ^ 1 * Real.exp (-(π * t))) = t * (C * Real.exp (-π * t)) := by
+    rw [neg_mul]; field_simp
+  rw [this]
+  exact mul_le_mul_of_nonneg_left h ht0.le
+
+/-- The derivative of `R ↦ I⁽³⁾(1/2)` at `R > 0`. -/
+theorem hasDerivAt_I3 {R : ℝ} (hR : 0 < R) :
+    HasDerivAt I3 ((1 + 2 * (R ^ 2 * thetaDeriv (R ^ 2)) / theta (R ^ 2)) / R) R := by
+  have hR2 : 0 < R ^ 2 := by positivity
+  have hθ := theta_pos hR2
+  have hθ1 := theta_pos one_pos
+  have h1 : HasDerivAt (fun R : ℝ => R ^ 2) (2 * R) R := by
+    simpa using hasDerivAt_pow 2 R
+  have h2 : HasDerivAt (fun R : ℝ => theta (R ^ 2)) (thetaDeriv (R ^ 2) * (2 * R)) R :=
+    HasDerivAt.comp (h₂ := theta) R (hasDerivAt_theta hR2) h1
+  have h3 : HasDerivAt (fun R : ℝ => R * theta (R ^ 2))
+      (1 * theta (R ^ 2) + R * (thetaDeriv (R ^ 2) * (2 * R))) R :=
+    (hasDerivAt_id R).mul h2
+  have h4 := h3.div_const (theta 1)
+  have hne : R * theta (R ^ 2) / theta 1 ≠ 0 := by positivity
+  have h5 : HasDerivAt I3
+      ((1 * theta (R ^ 2) + R * (thetaDeriv (R ^ 2) * (2 * R))) / theta 1
+        / (R * theta (R ^ 2) / theta 1)) R :=
+    (h4.log hne).const_add (2 / 9 * Real.log 2)
+  convert h5 using 1
+  field_simp
+
+/-- The logarithmic slope `R ∂_R I⁽³⁾(1/2) = 1 + 2R² ϑ'(R²)/ϑ(R²)`. -/
+theorem mul_deriv_I3 {R : ℝ} (hR : 0 < R) :
+    R * deriv I3 R = 1 + 2 * (R ^ 2 * thetaDeriv (R ^ 2)) / theta (R ^ 2) := by
+  rw [(hasDerivAt_I3 hR).deriv]
+  field_simp
+
+/-- Fig. 1: "At large radius the slope [of `I⁽³⁾(1/2)`] with respect to `log R` approaches
+one": `R ∂_R I⁽³⁾(1/2) → 1`. -/
+theorem tendsto_slope_I3 : Tendsto (fun R => R * deriv I3 R) atTop (𝓝 1) := by
+  have hsq : Tendsto (fun R : ℝ => R ^ 2) atTop atTop := tendsto_pow_atTop (by norm_num)
+  have h1 : Tendsto (fun R : ℝ => R ^ 2 * thetaDeriv (R ^ 2)) atTop (𝓝 0) :=
+    tendsto_mul_thetaDeriv.comp hsq
+  have h2 : Tendsto (fun R : ℝ => theta (R ^ 2)) atTop (𝓝 1) := tendsto_theta_atTop.comp hsq
+  have h3 : Tendsto (fun R : ℝ => 1 + 2 * (R ^ 2 * thetaDeriv (R ^ 2)) / theta (R ^ 2)) atTop
+      (𝓝 (1 + 2 * 0 / 1)) :=
+    ((h1.const_mul 2).div h2 one_ne_zero).const_add 1
+  have h4 : (1 : ℝ) + 2 * 0 / 1 = 1 := by norm_num
+  rw [h4] at h3
+  refine h3.congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with R hR
+  rw [mul_deriv_I3 hR]
+
+theorem deriv_I3_exp (x : ℝ) :
+    deriv (fun y => I3 (Real.exp y)) x = Real.exp x * deriv I3 (Real.exp x) := by
+  have h := (hasDerivAt_I3 (Real.exp_pos x)).comp x (Real.hasDerivAt_exp x)
+  rw [(hasDerivAt_I3 (Real.exp_pos x)).deriv]
+  rw [mul_comm]
+  exact h.deriv
+
+/-- Fig. 1, literally: with `x = log R`, the slope `d I⁽³⁾(1/2) / dx` tends to one as
+`x → ∞`. -/
+theorem tendsto_deriv_I3_exp :
+    Tendsto (fun x => deriv (fun y => I3 (Real.exp y)) x) atTop (𝓝 1) := by
+  have := tendsto_slope_I3.comp Real.tendsto_exp_atTop
+  refine this.congr (fun x => ?_)
+  rw [deriv_I3_exp]
+  rfl
+
+/-- Fig. 1, literally: with `x = log R`, the slope `d(-s_D)/dx` equals one-half (for all
+`x`, hence also in the limit). -/
+theorem deriv_neg_sD_exp (x : ℝ) :
+    deriv (fun y => -Real.log (gD (Real.exp y))) x = 1 / 2 := by
+  have h : (fun y : ℝ => -Real.log (gD (Real.exp y)))
+      = fun y : ℝ => 1 / 2 * y + 1 / 4 * Real.log 2 := by
+    funext y
+    rw [sD_eq (Real.exp_pos y), Real.log_exp]
+    ring
+  rw [h]
+  have h1 : HasDerivAt (fun y : ℝ => 1 / 2 * y + 1 / 4 * Real.log 2) (1 / 2) x := by
+    have := ((hasDerivAt_id x).const_mul (1 / 2 : ℝ)).add_const (1 / 4 * Real.log 2)
+    simpa using this
+  exact h1.deriv
+
 /-! ### Consequences for the form of the bound, Eq. (3) -/
 
 /-- "Since `-s_D = (1/2) log R + O(1)`, the coefficient of `I⁽³⁾(1/2)` in Eq. (3) must be at
@@ -765,12 +971,31 @@ theorem coefficient_ge_half {α K : ℝ}
   rw [sD_eq hR0] at h5
   linarith
 
+/-- The constant `1/2` in `coefficient_ge_half` is optimal, and its hypothesis is satisfiable:
+with coefficient exactly `1/2` (and `K = log 2`) the bound does hold for all `R ≥ 1`. -/
+theorem coefficient_half_attained :
+    ∃ K : ℝ, ∀ R ≥ 1, -(1 / 2 : ℝ) * I3 R - K ≤ Real.log (gD R) := by
+  refine ⟨Real.log 2, fun R hR => ?_⟩
+  have hR0 : 0 < R := by linarith
+  have h1 := I3_ge_log hR0
+  have h2 := log_theta_one_le
+  have h3 := Real.log_pos (by norm_num : (1 : ℝ) < 2)
+  rw [sD_eq hR0]
+  linarith
+
 /-- "At `R = 1`, `I⁽³⁾(1/2) = (2/9) log 2` and `-s_D = (1/4) log 2`, so a bound of this form
 needs an additive correction of at least `(log 2)/36` at `c = 1`". -/
 theorem additive_correction {K : ℝ} (h : -I3 1 - K ≤ Real.log (gD 1)) :
     Real.log 2 / 36 ≤ K := by
   rw [I3_one, sD_eq one_pos, Real.log_one] at h
   linarith
+
+/-- Sharp form of `additive_correction`: at `R = 1` the bound `s_D ≥ -I⁽³⁾(1/2) - K` holds
+exactly when `K ≥ (log 2)/36`. -/
+theorem additive_correction_iff {K : ℝ} :
+    -I3 1 - K ≤ Real.log (gD 1) ↔ Real.log 2 / 36 ≤ K := by
+  rw [I3_one, sD_eq one_pos, Real.log_one]
+  constructor <;> intro h <;> linarith
 
 /-- Consistency of Eq. (3), `s_B ≥ -I⁽³⁾(1/2) - c`, with the exact Dirichlet boundary entropy
 of the compact boson (`c = 1`) at every radius. -/
