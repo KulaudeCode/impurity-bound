@@ -14,7 +14,8 @@ trivial representation alone contributes `N!`, and the total weight lies between
 `N! p(N)`."
 
 This file proves the formula for an **arbitrary finite group** `G` (the Frobenius–Mednykh
-formula), from scratch, on top of Mathlib's Maschke and Wedderburn–Artin theorems.
+formula) on top of Mathlib's Maschke and Wedderburn–Artin theorems, together with the sentences
+quoted above.  Nothing is assumed: all statements are unconditional theorems.
 
 ## Formulation
 
@@ -22,11 +23,16 @@ formula), from scratch, on top of Mathlib's Maschke and Wedderburn–Artin theor
   `∏ᵢ ⁅aᵢ, bᵢ⁆ = 1`, i.e. `Hom(π₁(Σ_g), G)` for the standard presentation of the surface group
   (this identification is `Combinatorics.homSurfaceEquiv` of
   `Combinatorics/SurfaceGroupCount.lean`; the present file imports only Mathlib).
-* The irreducible representations enter through the Wedderburn decomposition
-  `ℂ[G] ≃ₐ[ℂ] Π i : Fin n, Matrix (Fin (d i)) (Fin (d i)) ℂ` (`exists_wedderburn`), whose blocks
-  correspond to the irreducible representations `R`, with `d i = dim R`.  The formula is proved
-  for *every* such decomposition, and over every field `k` of characteristic zero over which
-  such a decomposition exists (it exists when `k` is algebraically closed).
+* The irreducible representations enter through a Wedderburn decomposition
+  `φ : k[G] ≃ₐ[k] Π i : Fin n, Matrix (Fin (d i)) (Fin (d i)) k` (`exists_wedderburn`; it exists
+  for `k` algebraically closed of characteristic zero, e.g. `k = ℂ`).  The formula is proved for
+  *every* such decomposition over every field `k` of characteristic zero.
+* The blocks *are* the irreducible representations: block `i` gives a representation
+  `blockRepresentation φ i` of `G` on `k^{d i}` which is irreducible
+  (`isIrreducible_blockRepresentation`), and every irreducible representation of `G` over `k`
+  is equivalent to exactly one of them (`existsUnique_equiv_blockRepresentation`).  So
+  `∑ i, (d i)^{2-2g}` is the sum of `(dim R)^{2-2g}` over the irreducible representations `R`
+  up to equivalence.
 
 ## Main results (`n`, `d`, `φ` a Wedderburn decomposition of `k[G]`)
 
@@ -38,15 +44,18 @@ formula), from scratch, on top of Mathlib's Maschke and Wedderburn–Artin theor
 * `mednykh_formula`: for every `g : ℕ`,
   `#HomTuples G g = |G|^{2g-1} ∑ᵢ dᵢ^{2-2g}` (integer powers; an identity in `k`).
   `mednykh_formula_pos` / `mednykh_formula_normalised` are the forms with natural-number powers
-  for `g ≥ 1`, the latter in the paper's normalisation `#Hom / |G|^g = |G|^{g-1} ∑ dᵢ^{2-2g}`.
-* `frobenius_mednykh`: all of the above bundled over `ℂ`, as an existence statement.
+  for `g ≥ 1`, the latter in the paper's normalisation `#Hom / |G|^g = |G|^{g-1} ∑ dᵢ^{2-2g}`;
+  `mednykh_formula_rat` is the same identity in `ℚ`.
+* `frobenius_mednykh`: all of the above bundled over `ℂ`, as an existence statement (the
+  blueprint statement); `frobenius_mednykh_irreducible`: the same with the sum running over the
+  irreducible complex representations of `G`.
 * Special cases used in the paper, as statements about `G` alone:
   `card_homTuples_one` (`g = 1`: `|G| k(G)`),
   `card_homTuples_two_bounds` (`g = 2`: between `|G|³` and `|G|³ k(G)`), and for all `g ≥ 1`
   `card_homTuples_bounds`; `card_commuting_pairs_eq`, `card_genus_two_bounds` restate them on
-  the types used in `Combinatorics/SurfaceGroupCount.lean`.
+  the types used in `Combinatorics/SurfaceGroupCount.lean` (with which they agree).
 * `symmetric_group_formula`, `symmetric_group_torus`, `symmetric_group_genus_two`: the displayed
-  formula of Sec. S6 and the two sentences following it, for `G = S_N` (`|G| = N!`).
+  formula of Sec. S6 and the sentences following it, for `G = S_N` (`|G| = N!`).
 
 ## Proof
 
@@ -59,20 +68,24 @@ elements gives the Schur orthogonality relations for matrix coefficients
 (`coeff_one_commSum_pow`), i.e. `|G|⁻¹ ∑ᵢ dᵢ · dᵢ (|G|/dᵢ)^{2g}`.
 
 `n = k(G)` is obtained from the case `g = 1` of the formula and Mathlib's count of commuting
-pairs (`card_comm_eq_card_conjClasses_mul_card`).
+pairs (`card_comm_eq_card_conjClasses_mul_card`).  The trivial representation is found from
+the augmentation `k[G] → k`.  The lower bound `|G|^{2g-1} ≤ #Hom` is its contribution, the
+upper bound `#Hom ≤ |G|^{2g-1} k(G)` uses `dᵢ ≥ 1`.
 
-## Remark on faithfulness
+## Conventions and remarks
 
-The paper sums over irreducible representations `R` of `S_N`; here the sum is over the blocks of
-a Wedderburn decomposition of the group algebra.  That every block is an (absolutely)
-irreducible representation of dimension `dᵢ` and that distinct blocks are inequivalent is
-recorded in `span_range_blockRep` (Burnside) and `character_orthogonality`; that there are as
-many blocks as conjugacy classes is `num_blocks_eq_card_conjClasses`.  The classification of
-*all* irreducible representations as the blocks (a standard consequence) is not formalized.
+* The formula is stated with integer powers (`zpow`), `|G|^{2g-1} ∑ dᵢ^{2-2g}`, and then holds
+  for all `g : ℕ` including `g = 0` (the sphere: one homomorphism, `|G|⁻¹ ∑ dᵢ² = 1`).
+* The identities are stated in the field `k` (or in `ℚ`), the inequalities in `ℕ`.
+* `p(N) = k(S_N)` (conjugacy classes of `S_N` ↔ partitions of `N`) is proved in
+  `Combinatorics/SurfaceGroupCount.lean`, not here; this file states the `S_N` results with
+  `k(S_N) = Fintype.card (ConjClasses (Equiv.Perm (Fin N)))`.
 -/
 
 open MonoidAlgebra
-open scoped commutatorElement
+open scoped commutatorElement Matrix
+
+universe u
 
 namespace ImpurityBound.Combinatorics.Mednykh
 
@@ -593,6 +606,177 @@ theorem exists_trivial_block :
 
 end trivial
 
+/-! ## The blocks are the irreducible representations -/
+
+section irreducible
+
+variable {k : Type*} [Field k] {G : Type*} [Group G]
+variable {ι : Type*} {m : ι → Type*} [∀ i, Fintype (m i)] [∀ i, DecidableEq (m i)]
+variable (φ : MonoidAlgebra k G ≃ₐ[k] Π i, Matrix (m i) (m i) k)
+
+/-- The representation of `G` on `k^{dᵢ}` given by block `i` of a Wedderburn decomposition. -/
+noncomputable def blockRepresentation (i : ι) : Representation k G (m i → k) where
+  toFun a := Matrix.toLin' (blockRep φ a i)
+  map_one' := by simp [Module.End.one_eq_id]
+  map_mul' a b := by simp [Matrix.toLin'_mul, Module.End.mul_eq_comp]
+
+theorem blockRepresentation_apply (i : ι) (a : G) (v : m i → k) :
+    blockRepresentation φ i a v = blockRep φ a i *ᵥ v := rfl
+
+/-- The character of the block representation is the matrix trace. -/
+theorem character_blockRepresentation (i : ι) (a : G) :
+    (blockRepresentation φ i).character a = (blockRep φ a i).trace := by
+  simp [Representation.character, blockRepresentation]
+
+/-- The block representations are irreducible (in the sense of Mathlib's
+`Representation.IsIrreducible`: no proper nonzero subrepresentation). -/
+theorem isIrreducible_blockRepresentation [Fintype G] [DecidableEq ι] (i : ι) [Nonempty (m i)] :
+    (blockRepresentation φ i).IsIrreducible := by
+  classical
+  have key : ∀ (W : Subrepresentation (blockRepresentation φ i)) (M : Matrix (m i) (m i) k)
+      (w : m i → k), w ∈ W.toSubmodule → M *ᵥ w ∈ W.toSubmodule := by
+    intro W M w hw
+    have hM : M ∈ Submodule.span k (Set.range fun a : G => blockRep φ a i) := by
+      rw [span_range_blockRep]; trivial
+    induction hM using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨a, rfl⟩ := hx
+      exact W.apply_mem_toSubmodule a hw
+    | zero => simp
+    | add x y _ _ hx hy =>
+      rw [Matrix.add_mulVec]
+      exact W.toSubmodule.add_mem hx hy
+    | smul c x _ hx =>
+      rw [Matrix.smul_mulVec]
+      exact W.toSubmodule.smul_mem c hx
+  refine { exists_pair_ne := ⟨⊥, ⊤, ?_⟩, eq_bot_or_eq_top := fun W => ?_ }
+  · intro h
+    have h' : (⊥ : Submodule k (m i → k)) = ⊤ := congrArg Subrepresentation.toSubmodule h
+    exact bot_ne_top h'
+  · by_cases hW : W.toSubmodule = ⊥
+    · left
+      exact Subrepresentation.toSubmodule_injective hW
+    · right
+      apply Subrepresentation.toSubmodule_injective
+      change W.toSubmodule = ⊤
+      obtain ⟨w, hw, hw0⟩ := (Submodule.ne_bot_iff _).mp hW
+      obtain ⟨j, hj⟩ : ∃ j, w j ≠ 0 := by
+        by_contra h
+        push Not at h
+        exact hw0 (funext h)
+      rw [eq_top_iff]
+      intro v _
+      have := key W (Matrix.vecMulVec v (Pi.single j (w j)⁻¹)) w hw
+      rw [Matrix.vecMulVec_mulVec] at this
+      simpa [hj] using this
+
+/-- Distinct blocks carry inequivalent representations. -/
+theorem isEmpty_equiv_blockRepresentation_of_ne [CharZero k] [Fintype G] [Fintype ι]
+    [DecidableEq ι] [∀ i, Nonempty (m i)] {i j : ι} (h : i ≠ j) :
+    IsEmpty ((blockRepresentation φ i).Equiv (blockRepresentation φ j)) := by
+  constructor
+  intro e
+  have hchar := Representation.char_iso e
+  have h1 := character_orthogonality φ i j
+  have h2 := character_orthogonality φ j j
+  rw [ite_eq_right h] at h1
+  rw [ite_eq_left rfl] at h2
+  have : ∑ a, (blockRep φ a i).trace * (blockRep φ a⁻¹ j).trace
+      = ∑ a, (blockRep φ a j).trace * (blockRep φ a⁻¹ j).trace := by
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [← character_blockRepresentation, ← character_blockRepresentation φ j a, hchar]
+  rw [h1, h2] at this
+  exact (Nat.cast_ne_zero.mpr Fintype.card_ne_zero) this.symm
+
+/-- Every irreducible representation of `G` over `k` (on any `k`-vector space `V`) is equivalent
+to a block representation. -/
+theorem exists_equiv_blockRepresentation [Fintype G] [Fintype ι] [DecidableEq ι]
+    [∀ i, Nonempty (m i)] {V : Type*} [AddCommGroup V] [Module k V]
+    (σ : Representation k G V) [σ.IsIrreducible] :
+    ∃ i, Nonempty ((blockRepresentation φ i).Equiv σ) := by
+  classical
+  let Ψ : (Π i, Matrix (m i) (m i) k) →ₐ[k] Module.End k V :=
+    σ.asAlgebraHom.comp (φ.symm : _ →ₐ[k] _)
+  have hΨ : ∀ a, Ψ (blockRep φ a) = σ a := by
+    intro a
+    simp [Ψ, blockRep_apply]
+  -- `V` is nontrivial
+  obtain ⟨v, hv⟩ : ∃ v : V, v ≠ 0 := by
+    by_contra h
+    push Not at h
+    have : (⊥ : Subrepresentation σ) = ⊤ := by
+      apply Subrepresentation.toSubmodule_injective
+      change (⊥ : Submodule k V) = ⊤
+      ext x
+      simp [h x]
+    exact bot_ne_top this
+  -- decomposition of `1` into diagonal matrix units
+  have hone : (1 : Π i, Matrix (m i) (m i) k)
+      = ∑ i, ∑ j, Pi.single i (Matrix.single j j (1 : k)) := by
+    rw [← Finset.univ_sum_single (1 : Π i, Matrix (m i) (m i) k)]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Pi.one_apply, ← Matrix.sum_single_one]
+    exact map_sum (LinearMap.single k (fun i => Matrix (m i) (m i) k) i) _ _
+  obtain ⟨i, j, hij⟩ : ∃ i j, Ψ (Pi.single i (Matrix.single j j 1)) v ≠ 0 := by
+    by_contra h
+    push Not at h
+    apply hv
+    have h1 : Ψ 1 v = v := by rw [map_one]; rfl
+    rw [← h1, hone, map_sum, LinearMap.sum_apply]
+    refine Finset.sum_eq_zero fun i _ => ?_
+    rw [map_sum, LinearMap.sum_apply]
+    exact Finset.sum_eq_zero fun j _ => h i j
+  obtain ⟨w, hw⟩ : ∃ w, w = Ψ (Pi.single i (Matrix.single j j 1)) v := ⟨_, rfl⟩
+  -- the intertwiner `c ↦ Ψ(column matrix of c) w`
+  let T : (m i → k) →ₗ[k] V :=
+    { toFun := fun c => Ψ (Pi.single i (Matrix.vecMulVec c (Pi.single j 1))) w
+      map_add' := fun c c' => by
+        rw [Matrix.add_vecMulVec, Pi.single_add, map_add, LinearMap.add_apply]
+      map_smul' := fun a c => by
+        rw [Matrix.smul_vecMulVec, Pi.single_smul, map_smul, LinearMap.smul_apply]
+        rfl }
+  have hT : ∀ (a : G) (c : m i → k), T (blockRepresentation φ i a c) = σ a (T c) := by
+    intro a c
+    change Ψ (Pi.single i (Matrix.vecMulVec (blockRep φ a i *ᵥ c) (Pi.single j 1))) w
+      = σ a (Ψ (Pi.single i (Matrix.vecMulVec c (Pi.single j 1))) w)
+    rw [← hΨ a, ← mul_apply_eq_comp (Ψ (blockRep φ a)), ← map_mul, ← Matrix.mul_vecMulVec,
+      Pi.single_mul_right]
+  have hT0 : T (Pi.single j 1) ≠ 0 := by
+    change Ψ (Pi.single i (Matrix.vecMulVec (Pi.single j 1) (Pi.single j 1))) w ≠ 0
+    have e1 : Matrix.vecMulVec (Pi.single j (1 : k)) (Pi.single j (1 : k))
+        = Matrix.single j j (1 : k) := by
+      ext r s
+      rw [Matrix.vecMulVec_apply, Matrix.single_apply, Pi.single_apply, Pi.single_apply]
+      by_cases h1 : r = j
+      · by_cases h2 : s = j
+        · rw [ite_eq_left h1, ite_eq_left h2, ite_eq_left ⟨h1.symm, h2.symm⟩, mul_one]
+        · rw [ite_eq_right h2, mul_zero, ite_eq_right (fun h => h2 h.2.symm)]
+      · rw [ite_eq_right h1, zero_mul, ite_eq_right (fun h => h1 h.1.symm)]
+    rw [e1, hw, ← mul_apply_eq_comp (Ψ (Pi.single i (Matrix.single j j 1))), ← map_mul,
+      ← Pi.single_mul, Matrix.single_mul_single_same, mul_one]
+    exact hij
+  have hirr := isIrreducible_blockRepresentation φ i
+  let f : Representation.IntertwiningMap (blockRepresentation φ i) σ :=
+    T.intertwiningMap_of_isIntertwiningMap _ _ hT
+  rcases Representation.IsIrreducible.bijective_or_eq_zero f with hf | hf
+  · exact ⟨i, ⟨f.ofBijective hf⟩⟩
+  · exact absurd (by rw [hf]; rfl : f (Pi.single j 1) = 0) hT0
+
+/-- **Classification of the irreducible representations**: every irreducible representation of
+`G` over `k` is equivalent to exactly one block representation.  Hence the blocks of a
+Wedderburn decomposition of `k[G]` enumerate the irreducible representations of `G` up to
+equivalence, each exactly once, and `dᵢ` is the dimension of the `i`-th one. -/
+theorem existsUnique_equiv_blockRepresentation [CharZero k] [Fintype G] [Fintype ι]
+    [DecidableEq ι] [∀ i, Nonempty (m i)] {V : Type*} [AddCommGroup V] [Module k V]
+    (σ : Representation k G V) [σ.IsIrreducible] :
+    ∃! i, Nonempty ((blockRepresentation φ i).Equiv σ) := by
+  obtain ⟨i, ⟨e⟩⟩ := exists_equiv_blockRepresentation φ σ
+  refine ⟨i, ⟨e⟩, fun j ⟨e'⟩ => ?_⟩
+  by_contra hne
+  exact (isEmpty_equiv_blockRepresentation_of_ne φ hne).false (e'.trans e.symm)
+
+end irreducible
+
 /-! ## Bounds for a general Wedderburn decomposition -/
 
 section bounds
@@ -772,6 +956,35 @@ theorem frobenius_mednykh :
   exact ⟨n, d, hd, ⟨φ⟩, num_blocks_eq_card_conjClasses φ hd, sum_sq_dim φ, exists_dim_eq_one φ,
     mednykh_formula φ hd⟩
 
+/-- **The Frobenius–Mednykh formula as a sum over irreducible representations** (the form
+quoted in Sec. S6).  For every finite group `G` there are `n : ℕ`, `d : Fin n → ℕ` and complex
+representations `ρ i` of `G` on `ℂ^{d i}` such that
+* every `ρ i` is irreducible, and every irreducible complex representation of `G` (on any
+  complex vector space `V`) is equivalent to `ρ i` for exactly one `i`: the `ρ i` are the
+  irreducible representations `R` of `G`, and `d i = dim R`;
+* there are `n = k(G)` of them (the number of conjugacy classes; `p(N)` for `G = S_N`);
+* one of them is the trivial representation, of dimension `1`;
+* for every genus `g : ℕ`, `#Hom(π₁(Σ_g), G) = |G|^{2g-1} ∑_R (dim R)^{2-2g}`. -/
+theorem frobenius_mednykh_irreducible :
+    ∃ (n : ℕ) (d : Fin n → ℕ) (ρ : ∀ i, Representation ℂ G (Fin (d i) → ℂ)),
+      (∀ i, (ρ i).IsIrreducible) ∧
+      (∀ (V : Type u) [AddCommGroup V] [Module ℂ V] (σ : Representation ℂ G V),
+        σ.IsIrreducible → ∃! i, Nonempty ((ρ i).Equiv σ)) ∧
+      n = Fintype.card (ConjClasses G) ∧
+      (∃ i, d i = 1 ∧ ∀ a, ρ i a = 1) ∧
+      ∀ g : ℕ, (Fintype.card (HomTuples G g) : ℂ)
+        = (Fintype.card G : ℂ) ^ (2 * (g : ℤ) - 1) * ∑ i, (d i : ℂ) ^ (2 - 2 * (g : ℤ)) := by
+  obtain ⟨n, d, hd, ⟨φ⟩⟩ := exists_wedderburn ℂ G
+  have : ∀ i, Nonempty (Fin (d i)) := fun i => ⟨⟨0, hd i⟩⟩
+  refine ⟨n, d, blockRepresentation φ, fun i => isIrreducible_blockRepresentation φ i,
+    fun V _ _ σ hσ => ?_, num_blocks_eq_card_conjClasses φ hd, ?_, mednykh_formula φ hd⟩
+  · have := hσ
+    exact existsUnique_equiv_blockRepresentation φ σ
+  · obtain ⟨i, hi, htriv⟩ := exists_trivial_block φ
+    refine ⟨i, by simpa using hi, fun a => LinearMap.ext fun v => ?_⟩
+    rw [blockRepresentation_apply, htriv a, Matrix.one_mulVec]
+    rfl
+
 /-- For every `g ≥ 1`: `|G|^{2g-1} ≤ #Hom(π₁(Σ_g), G) ≤ |G|^{2g-1} k(G)`.
 The lower bound is the contribution of the trivial representation; the upper bound holds
 because there are `k(G)` irreducible representations, each of dimension at least one. -/
@@ -819,22 +1032,34 @@ section symmetric
 
 `# Hom(π₁(Σ_g), S_N) / (N!)^g = (N!)^{g-1} ∑_R (dim R)^{2-2g}`  (`g ≥ 1`),
 
-where the `d i = dim R` are the block sizes of `ℂ[S_N] ≃ Π i, M_{d i}(ℂ)`; there are
-`n = k(S_N)` (`= p(N)`, see `Combinatorics.card_conjClasses_perm`) of them, each `d i ≥ 1`, and
-one of them (the trivial representation) is `1`. -/
+"where `R` ranges over the irreducible representations of `S_N`.  There are `p(N)` such
+representations, each of dimension at least one."  Here the `ρ i` (on `ℂ^{d i}`) are irreducible
+and every irreducible complex representation of `S_N` is equivalent to exactly one of them;
+there are `n = k(S_N)` of them (`= p(N)`, see `Combinatorics.card_conjClasses_perm`), each of
+dimension `d i ≥ 1`, and one of them is the trivial representation. -/
 theorem symmetric_group_formula (N : ℕ) :
-    ∃ (n : ℕ) (d : Fin n → ℕ), (∀ i, 0 < d i) ∧
-      Nonempty (MonoidAlgebra ℂ (Equiv.Perm (Fin N)) ≃ₐ[ℂ]
-        Π i, Matrix (Fin (d i)) (Fin (d i)) ℂ) ∧
-      n = Fintype.card (ConjClasses (Equiv.Perm (Fin N))) ∧ (∃ i, d i = 1) ∧
+    ∃ (n : ℕ) (d : Fin n → ℕ) (ρ : ∀ i, Representation ℂ (Equiv.Perm (Fin N)) (Fin (d i) → ℂ)),
+      (∀ i, (ρ i).IsIrreducible) ∧
+      (∀ (V : Type u) [AddCommGroup V] [Module ℂ V]
+        (σ : Representation ℂ (Equiv.Perm (Fin N)) V),
+        σ.IsIrreducible → ∃! i, Nonempty ((ρ i).Equiv σ)) ∧
+      n = Fintype.card (ConjClasses (Equiv.Perm (Fin N))) ∧ (∀ i, 1 ≤ d i) ∧
+      (∃ i, d i = 1 ∧ ∀ a, ρ i a = 1) ∧
       ∀ g : ℕ, 1 ≤ g →
         (Fintype.card (HomTuples (Equiv.Perm (Fin N)) g) : ℂ) / (N.factorial : ℂ) ^ g
           = (N.factorial : ℂ) ^ (g - 1) * ∑ i, (d i : ℂ) ^ (2 - 2 * (g : ℤ)) := by
   obtain ⟨n, d, hd, ⟨φ⟩⟩ := exists_wedderburn ℂ (Equiv.Perm (Fin N))
-  refine ⟨n, d, hd, ⟨φ⟩, num_blocks_eq_card_conjClasses φ hd, exists_dim_eq_one φ,
-    fun g hg => ?_⟩
-  have h := mednykh_formula_normalised φ hd hg
-  rwa [Fintype.card_perm, Fintype.card_fin] at h
+  have : ∀ i, Nonempty (Fin (d i)) := fun i => ⟨⟨0, hd i⟩⟩
+  refine ⟨n, d, blockRepresentation φ, fun i => isIrreducible_blockRepresentation φ i,
+    fun V _ _ σ hσ => ?_, num_blocks_eq_card_conjClasses φ hd, hd, ?_, fun g hg => ?_⟩
+  · have := hσ
+    exact existsUnique_equiv_blockRepresentation φ σ
+  · obtain ⟨i, hi, htriv⟩ := exists_trivial_block φ
+    refine ⟨i, by simpa using hi, fun a => LinearMap.ext fun v => ?_⟩
+    rw [blockRepresentation_apply, htriv a, Matrix.one_mulVec]
+    rfl
+  · have h := mednykh_formula_normalised φ hd hg
+    rwa [Fintype.card_perm, Fintype.card_fin] at h
 
 /-- "The torus gives `p(N)`": `#Hom(π₁(T²), S_N) = N! · k(S_N)`, and `k(S_N) = p(N)`
 (`Combinatorics.card_conjClasses_perm`). -/
