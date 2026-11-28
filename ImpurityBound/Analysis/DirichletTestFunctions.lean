@@ -29,7 +29,9 @@ translation invariance"), Eq. (11) reads
 
 `-(c / (12 π)) * ∫ (φ')² ≤ τ * ∫ φ²`
 
-for every smooth `φ` supported in a segment of length `< 2L`.  Everything else is proved:
+for every smooth `φ` supported in a segment of length `< 2L`.  (Both integrals are honest
+Bochner integrals of integrable functions: `ImpurityBound.integrable_sq_of_tsupport_subset`,
+`ImpurityBound.integrable_deriv_sq_of_tsupport_subset`.)  Everything else is proved:
 
 * `ImpurityBound.exists_testFunction` (interface): for every `ℓ > 0` and `ε > 0` there is a smooth
   `φ` with `tsupport φ ⊆ [a, b] ⊆ (0, ℓ)`, `∫ φ² = 1` and `∫ (φ')² ≤ π²/ℓ² + ε`.
@@ -54,8 +56,9 @@ bound, which is not needed for the pressure estimate but is proved here as well:
 * `ImpurityBound.sq_mul_integral_sq_le_integral_deriv_sq`,
   `ImpurityBound.dirichlet_eigenvalue_mul_integral_sq_le`: the Wirtinger–Poincaré inequality
   `π²/(b-a)² ∫ φ² ≤ ∫ (φ')²` for `C¹` functions supported in `[a, b]`.
-* `ImpurityBound.isGLB_dirichlet_energy`: over smooth `φ` supported in a segment of length `< ℓ`
-  with `∫ φ² = 1`, the greatest lower bound of `∫ (φ')²` is exactly `π²/ℓ²`.
+* `ImpurityBound.isGLB_dirichlet_energy_interior`, `ImpurityBound.isGLB_dirichlet_energy`: over
+  smooth `φ` with `∫ φ² = 1` supported inside `(0, ℓ)`, respectively in any segment of length
+  `< ℓ`, the greatest lower bound of `∫ (φ')²` is exactly `π²/ℓ²`.
 * `ImpurityBound.qei_iff`: consequently the hypothesis of `qei_lower_bound` is *equivalent* to
   its conclusion.  In particular the hypothesis is satisfiable (it is not vacuous), and
   `-πc/(48L²)` is the optimal consequence of (11) for a constant `τ`.
@@ -71,8 +74,19 @@ regions contribute `O(δ)` to the Dirichlet energy:
 `δ → 0` gives `exists_testFunction`.  The reverse inequality uses the ground-state substitution
 `φ'² - k²φ² = (φ' - kφ cot)² + (kφ² cot)'` with `cot = cot(k(x - x₀))`.
 
-Nothing is weakened with respect to the paper or the blueprint; the interface statements are
-exactly those of the blueprint.
+## Remarks on faithfulness
+
+* The interface statements `exists_testFunction` and `qei_lower_bound` are exactly those of the
+  blueprint; nothing is weakened with respect to the paper.
+* In `qei_lower_bound` the inequality (11) is assumed for test functions supported in *any*
+  segment `[a, b]` of length `b - a < 2L` of the real line, whereas the null segment across the
+  strip is one fixed interval of length `2L`.  Since `τ` is constant, both sides of (11) are
+  translation invariant, so this is the same assumption; in fact `qei_lower_bound_of_interior`
+  derives the conclusion from (11) for test functions supported inside `(0, 2L)` only, and by
+  `qei_iff` the conclusion gives (11) back on all segments of length `< 2L`.
+* The Casimir energy `E₀(L) = -πc/(24L)` in `neg_deriv_casimir_energy` is the standard value for
+  identical conformal boundary conditions; it is quoted, not derived (the paper only remarks that
+  the right-hand side of the pressure bound is the ground-state Casimir pressure).
 -/
 
 namespace ImpurityBound
@@ -116,23 +130,28 @@ noncomputable def cutoff (ℓ δ x : ℝ) : ℝ :=
 smoothly near the two end points. -/
 noncomputable def trial (ℓ δ x : ℝ) : ℝ := Real.sin (π * x / ℓ) * cutoff ℓ δ x
 
+/-- The cut-off takes values in `[0, 1]`. -/
 theorem cutoff_nonneg (ℓ δ x : ℝ) : 0 ≤ cutoff ℓ δ x :=
   mul_nonneg (Real.smoothTransition.nonneg _) (Real.smoothTransition.nonneg _)
 
+/-- The cut-off takes values in `[0, 1]`. -/
 theorem cutoff_le_one (ℓ δ x : ℝ) : cutoff ℓ δ x ≤ 1 :=
   (mul_le_mul (Real.smoothTransition.le_one _) (Real.smoothTransition.le_one _)
     (Real.smoothTransition.nonneg _) zero_le_one).trans_eq (one_mul 1)
 
+/-- The cut-off vanishes on `(-∞, δ]`. -/
 theorem cutoff_eq_zero_of_le {ℓ δ x : ℝ} (hδ : 0 < δ) (hx : x ≤ δ) : cutoff ℓ δ x = 0 := by
   unfold cutoff
   rw [Real.smoothTransition.zero_of_nonpos, zero_mul]
   exact div_nonpos_of_nonpos_of_nonneg (by linarith) hδ.le
 
+/-- The cut-off vanishes on `[ℓ - δ, ∞)`. -/
 theorem cutoff_eq_zero_of_ge {ℓ δ x : ℝ} (hδ : 0 < δ) (hx : ℓ - δ ≤ x) : cutoff ℓ δ x = 0 := by
   unfold cutoff
   rw [Real.smoothTransition.zero_of_nonpos (x := (ℓ - δ - x) / δ), mul_zero]
   exact div_nonpos_of_nonpos_of_nonneg (by linarith) hδ.le
 
+/-- The cut-off equals `1` on `[2δ, ℓ - 2δ]`. -/
 theorem cutoff_eq_one {ℓ δ x : ℝ} (hδ : 0 < δ) (h1 : 2 * δ ≤ x) (h2 : x ≤ ℓ - 2 * δ) :
     cutoff ℓ δ x = 1 := by
   unfold cutoff
@@ -140,16 +159,19 @@ theorem cutoff_eq_one {ℓ δ x : ℝ} (hδ : 0 < δ) (h1 : 2 * δ ≤ x) (h2 : 
   · rw [le_div_iff₀ hδ]; linarith
   · rw [le_div_iff₀ hδ]; linarith
 
+/-- The cut-off is smooth. -/
 theorem contDiff_cutoff (ℓ δ : ℝ) : ContDiff ℝ ∞ (cutoff ℓ δ) := by
   have h : ContDiff ℝ ∞ Real.smoothTransition := Real.smoothTransition.contDiff
   show ContDiff ℝ ∞ fun x =>
     Real.smoothTransition ((x - δ) / δ) * Real.smoothTransition ((ℓ - δ - x) / δ)
   exact (h.comp (by fun_prop)).mul (h.comp (by fun_prop))
 
+/-- The trial function is smooth. -/
 theorem contDiff_trial (ℓ δ : ℝ) : ContDiff ℝ ∞ (trial ℓ δ) := by
   show ContDiff ℝ ∞ fun x => Real.sin (π * x / ℓ) * cutoff ℓ δ x
   exact (Real.contDiff_sin.comp (by fun_prop)).mul (contDiff_cutoff ℓ δ)
 
+/-- The derivative of the cut-off (chain and product rules). -/
 theorem hasDerivAt_cutoff (ℓ δ x : ℝ) :
     HasDerivAt (cutoff ℓ δ)
       (deriv Real.smoothTransition ((x - δ) / δ) * (1 / δ) *
@@ -165,6 +187,7 @@ theorem hasDerivAt_cutoff (ℓ δ x : ℝ) :
     simpa using ((hasDerivAt_id x).const_sub (ℓ - δ)).div_const δ
   exact ((hχ _).comp x h1).mul ((hχ _).comp x h2)
 
+/-- If `|χ'| ≤ M` then the derivative of the cut-off is bounded by `2M/δ`. -/
 theorem abs_deriv_cutoff_le {ℓ δ M : ℝ} (hδ : 0 < δ)
     (hM : ∀ y, |deriv Real.smoothTransition y| ≤ M) (x : ℝ) :
     |deriv (cutoff ℓ δ) x| ≤ 2 * M / δ := by
@@ -196,6 +219,7 @@ theorem abs_deriv_cutoff_le {ℓ δ M : ℝ} (hδ : 0 < δ)
     _ = 2 * M / δ := by ring
 
 
+/-- The trial function vanishes outside `[δ, ℓ - δ]`. -/
 theorem trial_eq_zero_of_notMem {ℓ δ x : ℝ} (hδ : 0 < δ) (hx : x ∉ Icc δ (ℓ - δ)) :
     trial ℓ δ x = 0 := by
   unfold trial
@@ -204,11 +228,13 @@ theorem trial_eq_zero_of_notMem {ℓ δ x : ℝ} (hδ : 0 < δ) (hx : x ∉ Icc 
   · rw [cutoff_eq_zero_of_le hδ hx.le, mul_zero]
   · rw [cutoff_eq_zero_of_ge hδ hx.le, mul_zero]
 
+/-- The trial function coincides with the eigenfunction `sin (π x / ℓ)` on `[2δ, ℓ - 2δ]`. -/
 theorem trial_eq_sin {ℓ δ x : ℝ} (hδ : 0 < δ) (h1 : 2 * δ ≤ x) (h2 : x ≤ ℓ - 2 * δ) :
     trial ℓ δ x = Real.sin (π * x / ℓ) := by
   unfold trial
   rw [cutoff_eq_one hδ h1 h2, mul_one]
 
+/-- The trial function is bounded by `1`. -/
 theorem trial_sq_le_one (ℓ δ x : ℝ) : trial ℓ δ x ^ 2 ≤ 1 := by
   unfold trial
   rw [mul_pow]
@@ -218,17 +244,21 @@ theorem trial_sq_le_one (ℓ δ x : ℝ) : trial ℓ δ x ^ 2 ≤ 1 := by
         mul_le_mul h1 h2 (sq_nonneg _) zero_le_one
     _ = 1 := one_mul 1
 
+/-- The trial function is supported in `[δ, ℓ - δ]`. -/
 theorem tsupport_trial_subset {ℓ δ : ℝ} (hδ : 0 < δ) : tsupport (trial ℓ δ) ⊆ Icc δ (ℓ - δ) :=
   closure_minimal (fun _ hx => by_contra fun h => hx (trial_eq_zero_of_notMem hδ h)) isClosed_Icc
 
+/-- The trial function has compact support. -/
 theorem hasCompactSupport_trial {ℓ δ : ℝ} (hδ : 0 < δ) : HasCompactSupport (trial ℓ δ) :=
   HasCompactSupport.intro isCompact_Icc fun _ hx => trial_eq_zero_of_notMem hδ hx
 
+/-- The derivative of the trial function vanishes outside `[δ, ℓ - δ]`. -/
 theorem deriv_trial_eq_zero_of_notMem {ℓ δ x : ℝ} (hδ : 0 < δ) (hx : x ∉ Icc δ (ℓ - δ)) :
     deriv (trial ℓ δ) x = 0 := by
   by_contra h
   exact hx (tsupport_trial_subset hδ (support_deriv_subset h))
 
+/-- The derivative of the eigenfunction `sin (π x / ℓ)`. -/
 theorem hasDerivAt_sin_scaled (ℓ x : ℝ) :
     HasDerivAt (fun x : ℝ => Real.sin (π * x / ℓ)) (π / ℓ * Real.cos (π * x / ℓ)) x := by
   have h1 : HasDerivAt (fun x : ℝ => π * x / ℓ) (π / ℓ) x := by
@@ -237,6 +267,7 @@ theorem hasDerivAt_sin_scaled (ℓ x : ℝ) :
   rw [mul_comm] at h2
   exact h2
 
+/-- Product rule for the trial function. -/
 theorem deriv_trial (ℓ δ x : ℝ) :
     deriv (trial ℓ δ) x =
       π / ℓ * Real.cos (π * x / ℓ) * cutoff ℓ δ x +
@@ -245,6 +276,8 @@ theorem deriv_trial (ℓ δ x : ℝ) :
     ((contDiff_cutoff ℓ δ).differentiable (by simp)).differentiableAt.hasDerivAt
   exact ((hasDerivAt_sin_scaled ℓ x).mul hc).deriv
 
+/-- In the interior region `(2δ, ℓ - 2δ)` the derivative of the trial function is that of the
+eigenfunction. -/
 theorem deriv_trial_eq_of_mem {ℓ δ x : ℝ} (hδ : 0 < δ) (h1 : 2 * δ < x) (h2 : x < ℓ - 2 * δ) :
     deriv (trial ℓ δ) x = π / ℓ * Real.cos (π * x / ℓ) := by
   have h : trial ℓ δ =ᶠ[𝓝 x] fun x => Real.sin (π * x / ℓ) := by
@@ -252,6 +285,8 @@ theorem deriv_trial_eq_of_mem {ℓ δ x : ℝ} (hδ : 0 < δ) (h1 : 2 * δ < x) 
     exact trial_eq_sin hδ hy.1.le hy.2.le
   rw [h.deriv_eq, (hasDerivAt_sin_scaled ℓ x).deriv]
 
+/-- Global bound on the derivative of the trial function: the cut-off contributes
+`|sin (π x / ℓ)| · 2M/δ`. -/
 theorem abs_deriv_trial_le {ℓ δ M : ℝ} (hℓ : 0 < ℓ) (hδ : 0 < δ)
     (hM : ∀ y, |deriv Real.smoothTransition y| ≤ M) (x : ℝ) :
     |deriv (trial ℓ δ) x| ≤ π / ℓ + |Real.sin (π * x / ℓ)| * (2 * M / δ) := by
@@ -269,6 +304,7 @@ theorem abs_deriv_trial_le {ℓ δ M : ℝ} (hℓ : 0 < ℓ) (hδ : 0 < δ)
     exact mul_le_mul_of_nonneg_left (abs_deriv_cutoff_le hδ hM x) (abs_nonneg _)
   exact (abs_add_le _ _).trans (add_le_add e1 e2)
 
+/-- In the left cut-off region the eigenfunction is `O(δ)`. -/
 theorem abs_sin_le_of_mem_left {ℓ δ x : ℝ} (hℓ : 0 < ℓ) (hδ : 0 < δ) (hx : x ∈ Icc δ (2 * δ)) :
     |Real.sin (π * x / ℓ)| ≤ 2 * π * δ / ℓ := by
   have hx0 : 0 ≤ x := hδ.le.trans hx.1
@@ -277,6 +313,7 @@ theorem abs_sin_le_of_mem_left {ℓ δ x : ℝ} (hℓ : 0 < ℓ) (hδ : 0 < δ) 
     _ ≤ π * (2 * δ) / ℓ := by gcongr; exact hx.2
     _ = 2 * π * δ / ℓ := by ring
 
+/-- In the right cut-off region the eigenfunction is `O(δ)`. -/
 theorem abs_sin_le_of_mem_right {ℓ δ x : ℝ} (hℓ : 0 < ℓ) (hδ : 0 < δ)
     (hx : x ∈ Icc (ℓ - 2 * δ) (ℓ - δ)) :
     |Real.sin (π * x / ℓ)| ≤ 2 * π * δ / ℓ := by
@@ -291,6 +328,8 @@ theorem abs_sin_le_of_mem_right {ℓ δ x : ℝ} (hℓ : 0 < ℓ) (hδ : 0 < δ)
     _ ≤ π * (2 * δ) / ℓ := by gcongr; linarith [hx.1]
     _ = 2 * π * δ / ℓ := by ring
 
+/-- In the two cut-off regions the derivative of the trial function is bounded uniformly in
+`δ`: the factor `1/δ` from the cut-off is compensated by `|sin (π x / ℓ)| ≤ 2πδ/ℓ`. -/
 theorem abs_deriv_trial_le_of_mem {ℓ δ M x : ℝ} (hℓ : 0 < ℓ) (hδ : 0 < δ)
     (hM : ∀ y, |deriv Real.smoothTransition y| ≤ M)
     (hx : x ∈ Icc δ (2 * δ) ∨ x ∈ Icc (ℓ - 2 * δ) (ℓ - δ)) :
@@ -306,6 +345,7 @@ theorem abs_deriv_trial_le_of_mem {ℓ δ M x : ℝ} (hℓ : 0 < ℓ) (hδ : 0 <
     _ = π / ℓ * (1 + 4 * M) := by field_simp; ring
 
 
+/-- `∫₀^ℓ sin² (π x / ℓ) dx = ℓ/2`. -/
 theorem integral_sin_sq_scaled {ℓ : ℝ} (hℓ : 0 < ℓ) :
     ∫ x in (0 : ℝ)..ℓ, Real.sin (π * x / ℓ) ^ 2 = ℓ / 2 := by
   have hc : π / ℓ ≠ 0 := (div_pos Real.pi_pos hℓ).ne'
@@ -318,6 +358,7 @@ theorem integral_sin_sq_scaled {ℓ : ℝ} (hℓ : 0 < ℓ) :
   simp
   field_simp
 
+/-- The Dirichlet energy of the eigenfunction: `∫₀^ℓ ((π/ℓ) cos (π x / ℓ))² dx = π²/(2ℓ)`. -/
 theorem integral_cos_sq_scaled {ℓ : ℝ} (hℓ : 0 < ℓ) :
     ∫ x in (0 : ℝ)..ℓ, (π / ℓ * Real.cos (π * x / ℓ)) ^ 2 = π ^ 2 / (2 * ℓ) := by
   have hc : π / ℓ ≠ 0 := (div_pos Real.pi_pos hℓ).ne'
@@ -359,12 +400,14 @@ theorem trial_sq_ge {ℓ δ : ℝ} (hδ : 0 < δ) (x : ℝ) :
   · rw [indicator_of_notMem hx]
     linarith
 
+/-- The square of the trial function is integrable. -/
 theorem integrable_trial_sq {ℓ δ : ℝ} (hδ : 0 < δ) : Integrable fun x => trial ℓ δ x ^ 2 := by
   apply Continuous.integrable_of_hasCompactSupport
   · exact (contDiff_trial ℓ δ).continuous.pow 2
   · exact HasCompactSupport.intro (K := Icc δ (ℓ - δ)) isCompact_Icc fun x hx => by
       rw [trial_eq_zero_of_notMem hδ hx]; simp
 
+/-- The `L²` norm of the trial function: `∫ φ_δ² ≥ ℓ/2 - 4δ`. -/
 theorem integral_trial_sq_ge {ℓ δ : ℝ} (hℓ : 0 < ℓ) (hδ : 0 < δ) :
     ℓ / 2 - 4 * δ ≤ ∫ x, trial ℓ δ x ^ 2 := by
   have hI1 : Integrable ((Icc 0 ℓ).indicator fun x => Real.sin (π * x / ℓ) ^ 2) :=
@@ -429,6 +472,8 @@ theorem sq_deriv_trial_le {ℓ δ M : ℝ} (hℓ : 0 < ℓ) (hδ : 0 < δ)
     have : (0 : ℝ) ^ 2 = 0 := by norm_num
     linarith
 
+/-- The Dirichlet energy of the trial function: `∫ φ_δ'² ≤ π²/(2ℓ) + 2δ ((π/ℓ)(1 + 4M))²`; the
+cut-off regions contribute `O(δ)`. -/
 theorem integral_deriv_trial_sq_le {ℓ δ M : ℝ} (hℓ : 0 < ℓ) (hδ : 0 < δ)
     (hM : ∀ y, |deriv Real.smoothTransition y| ≤ M) :
     ∫ x, deriv (trial ℓ δ) x ^ 2 ≤ π ^ 2 / (2 * ℓ) + 2 * δ * (π / ℓ * (1 + 4 * M)) ^ 2 := by
@@ -456,6 +501,7 @@ theorem integral_deriv_trial_sq_le {ℓ δ M : ℝ} (hℓ : 0 < ℓ) (hδ : 0 < 
   simp only [smul_eq_mul] at key
   linarith
 
+/-- `φ_δ² ≤ φ_δ · sin (π x / ℓ)`, because the cut-off takes values in `[0, 1]`. -/
 theorem sq_trial_le_trial_mul_sin (ℓ δ x : ℝ) :
     trial ℓ δ x ^ 2 ≤ trial ℓ δ x * Real.sin (π * x / ℓ) := by
   unfold trial
@@ -463,6 +509,7 @@ theorem sq_trial_le_trial_mul_sin (ℓ δ x : ℝ) :
     (sub_nonneg.2 (cutoff_le_one ℓ δ x))
   nlinarith
 
+/-- The integral of `φ_δ²` over the line is the integral over `[0, ℓ]`. -/
 theorem intervalIntegral_trial_sq {ℓ δ : ℝ} (hℓ : 0 < ℓ) (hδ : 0 < δ) :
     ∫ x in (0 : ℝ)..ℓ, trial ℓ δ x ^ 2 = ∫ x, trial ℓ δ x ^ 2 := by
   rw [intervalIntegral.integral_of_le hℓ.le]
@@ -602,6 +649,26 @@ theorem exists_testFunction (ℓ : ℝ) (hℓ : 0 < ℓ) (ε : ℝ) (hε : 0 < �
   exact ⟨φ, h1, h2, h3, h4⟩
 
 /-! ### The quantum energy inequality (11) and the pressure bound -/
+
+/-- The integral `∫ φ²` in Eq. (11) is an honest (convergent) integral for every continuous test
+function supported in a segment. -/
+theorem integrable_sq_of_tsupport_subset {φ : ℝ → ℝ} (hφ : Continuous φ) {a b : ℝ}
+    (hsupp : tsupport φ ⊆ Set.Icc a b) : Integrable fun x => φ x ^ 2 := by
+  refine (hφ.pow 2).integrable_of_hasCompactSupport
+    (HasCompactSupport.intro (K := Icc a b) isCompact_Icc fun x hx => ?_)
+  have h : φ x = 0 := image_eq_zero_of_notMem_tsupport fun h => hx (hsupp h)
+  simp [h]
+
+/-- The integral `∫ (φ')²` in Eq. (11) is an honest (convergent) integral for every `C¹` test
+function supported in a segment. -/
+theorem integrable_deriv_sq_of_tsupport_subset {φ : ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) {a b : ℝ}
+    (hsupp : tsupport φ ⊆ Set.Icc a b) : Integrable fun x => deriv φ x ^ 2 := by
+  refine ((hφ.continuous_deriv le_rfl).pow 2).integrable_of_hasCompactSupport
+    (HasCompactSupport.intro (K := Icc a b) isCompact_Icc fun x hx => ?_)
+  have h : deriv φ x = 0 := by
+    by_contra h
+    exact hx (hsupp (support_deriv_subset h))
+  simp [h]
 
 /-- Eq. (11) on a segment of length `ℓ`.  If a constant `τ` satisfies the quantum energy
 inequality (11) for all smooth test functions supported inside the open interval `(0, ℓ)`, then
@@ -835,6 +902,25 @@ theorem isGLB_dirichlet_energy {ℓ : ℝ} (hℓ : 0 < ℓ) :
     refine le_of_forall_pos_le_add fun ε hε => ?_
     obtain ⟨φ, hφ, ⟨a, b, ha, hab, hb, hs⟩, h1, h2⟩ := exists_testFunction ℓ hℓ ε hε
     exact (hm ⟨φ, hφ, ⟨a, b, by linarith, hs⟩, h1, rfl⟩).trans h2
+
+/-- "At fixed `η`, the coordinate `ξ = η - 2y` ranges over an interval of length `2L`.  For
+`∫ φ² = 1`, the infimum of `∫ (φ')²` is the lowest Dirichlet eigenvalue `π²/(2L)²`" (here with
+`ℓ` in place of `2L`): over smooth test functions supported inside the open interval `(0, ℓ)` and
+normalised by `∫ φ² = 1`, the greatest lower bound of the Dirichlet energy `∫ (φ')²` is exactly
+`π²/ℓ²`. -/
+theorem isGLB_dirichlet_energy_interior {ℓ : ℝ} (hℓ : 0 < ℓ) :
+    IsGLB {E : ℝ | ∃ φ : ℝ → ℝ, ContDiff ℝ ∞ φ ∧
+        (∃ a b, 0 < a ∧ a < b ∧ b < ℓ ∧ tsupport φ ⊆ Set.Icc a b) ∧
+        ∫ x, φ x ^ 2 = 1 ∧ ∫ x, deriv φ x ^ 2 = E} (Real.pi ^ 2 / ℓ ^ 2) := by
+  constructor
+  · rintro E ⟨φ, hφ, ⟨a, b, ha, hab, hb, hs⟩, h1, rfl⟩
+    have h := sq_mul_integral_sq_le_integral_deriv_sq (hφ.of_le (by simp)) hs
+      (by linarith : b - a < ℓ) hℓ
+    rwa [h1, mul_one, div_pow] at h
+  · intro m hm
+    refine le_of_forall_pos_le_add fun ε hε => ?_
+    obtain ⟨φ, hφ, hsupp, h1, h2⟩ := exists_testFunction ℓ hℓ ε hε
+    exact (hm ⟨φ, hφ, hsupp, h1, rfl⟩).trans h2
 
 /-- Converse of `qei_lower_bound`: every constant `τ ≥ -πc/(48L²)` satisfies the inequality (11)
 for all smooth test functions supported in a segment of length `< 2L`. -/
