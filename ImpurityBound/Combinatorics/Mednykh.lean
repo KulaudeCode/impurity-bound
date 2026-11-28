@@ -343,15 +343,15 @@ theorem character_orthogonality (i j : ι) :
   by_cases h : i = j
   · subst h
     simp only [Pi.single_eq_same, Matrix.single_apply, and_self, mul_ite, mul_one, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, if_true, Finset.sum_const, Finset.card_univ,
+      Finset.sum_ite_eq', Finset.mem_univ, ite_true, Finset.sum_const, Finset.card_univ,
       nsmul_eq_mul]
     field_simp
-  · simp [Pi.single_eq_of_ne h, h]
+  · simp [h]
 
-omit [CharZero k] [Fintype ι] [DecidableEq ι] [∀ i, Nonempty (m i)] in
+omit [CharZero k] [Fintype ι] [∀ i, Nonempty (m i)] in
 /-- **Burnside**: the matrices `ρᵢ(a)`, `a ∈ G`, span the full matrix algebra of block `i`;
 in particular the block representations are (absolutely) irreducible. -/
-theorem span_range_blockRep [DecidableEq ι] (i : ι) :
+theorem span_range_blockRep (i : ι) :
     Submodule.span k (Set.range fun a : G => blockRep φ a i) = ⊤ := by
   rw [eq_top_iff]
   intro M _
@@ -643,5 +643,218 @@ theorem card_homTuples_bounds_of_algEquiv {g : ℕ} (hg : 1 ≤ g) :
     exact_mod_cast this
 
 end bounds
+
+/-! ## The blueprint form: blocks `Matrix (Fin (d i)) (Fin (d i)) k`, `i : Fin n` -/
+
+section fin
+
+variable {k : Type*} [Field k] [CharZero k] {G : Type*} [Group G] [Fintype G] [DecidableEq G]
+variable {n : ℕ} {d : Fin n → ℕ}
+variable (φ : MonoidAlgebra k G ≃ₐ[k] Π i, Matrix (Fin (d i)) (Fin (d i)) k)
+
+/-- **Maschke + Wedderburn–Artin**: over an algebraically closed field `k` of characteristic
+zero, the group algebra of a finite group is a product of matrix algebras
+`k[G] ≃ₐ[k] Π i : Fin n, Matrix (Fin (d i)) (Fin (d i)) k` with all `d i > 0`. -/
+theorem exists_wedderburn (k : Type*) [Field k] [IsAlgClosed k] [CharZero k]
+    (G : Type*) [Group G] [Finite G] :
+    ∃ (n : ℕ) (d : Fin n → ℕ), (∀ i, 0 < d i) ∧
+      Nonempty (MonoidAlgebra k G ≃ₐ[k] Π i, Matrix (Fin (d i)) (Fin (d i)) k) := by
+  have : NeZero (Nat.card G : k) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
+  obtain ⟨n, d, hd, h⟩ :=
+    IsSemisimpleRing.exists_algEquiv_pi_matrix_of_isAlgClosed k (MonoidAlgebra k G)
+  exact ⟨n, d, fun i => Nat.pos_of_ne_zero (hd i).ne, h⟩
+
+include φ in
+/-- **Frobenius–Mednykh formula** (the character formula for covers quoted in Sec. S6, for an
+arbitrary finite group `G`).  If `k[G] ≃ₐ[k] Π i : Fin n, Matrix (Fin (d i)) (Fin (d i)) k`
+with all `d i > 0` and `k` of characteristic zero, then for every genus `g : ℕ`
+
+`#{(aᵢ,bᵢ)_{i<g} : ∏ᵢ ⁅aᵢ,bᵢ⁆ = 1} = |G|^{2g-1} ∑ᵢ dᵢ^{2-2g}`
+
+(an identity in `k`, with integer powers `zpow`).  The left-hand side is
+`#Hom(π₁(Σ_g), G)`. -/
+theorem mednykh_formula (hd : ∀ i, 0 < d i) (g : ℕ) :
+    (Fintype.card (HomTuples G g) : k) = (Fintype.card G : k) ^ (2 * (g : ℤ) - 1) *
+      ∑ i, (d i : k) ^ (2 - 2 * (g : ℤ)) := by
+  have : ∀ i, Nonempty (Fin (d i)) := fun i => ⟨⟨0, hd i⟩⟩
+  simpa using card_homTuples_of_algEquiv φ g
+
+include φ in
+/-- The Frobenius–Mednykh formula as an identity of rational numbers. -/
+theorem mednykh_formula_rat (hd : ∀ i, 0 < d i) (g : ℕ) :
+    (Fintype.card (HomTuples G g) : ℚ) = (Fintype.card G : ℚ) ^ (2 * (g : ℤ) - 1) *
+      ∑ i, (d i : ℚ) ^ (2 - 2 * (g : ℤ)) := by
+  have : ∀ i, Nonempty (Fin (d i)) := fun i => ⟨⟨0, hd i⟩⟩
+  simpa using card_homTuples_rat_of_algEquiv φ g
+
+include φ in
+/-- The Frobenius–Mednykh formula for `g ≥ 1` with natural-number powers:
+`#Hom(π₁(Σ_g), G) = |G|^{2g-1} ∑ᵢ 1/dᵢ^{2g-2}`. -/
+theorem mednykh_formula_pos (hd : ∀ i, 0 < d i) {g : ℕ} (hg : 1 ≤ g) :
+    (Fintype.card (HomTuples G g) : k) = (Fintype.card G : k) ^ (2 * g - 1) *
+      ∑ i, ((d i : k) ^ (2 * g - 2))⁻¹ := by
+  rw [mednykh_formula φ hd g]
+  have e1 : (2 * (g : ℤ) - 1) = ((2 * g - 1 : ℕ) : ℤ) := by omega
+  have e2 : (2 - 2 * (g : ℤ)) = -((2 * g - 2 : ℕ) : ℤ) := by omega
+  rw [e1, e2, zpow_natCast]
+  simp only [zpow_neg, zpow_natCast]
+
+include φ in
+/-- The Frobenius–Mednykh formula in the normalisation of the paper (Sec. S6):
+`#Hom(π₁(Σ_g), G) / |G|^g = |G|^{g-1} ∑ᵢ dᵢ^{2-2g}` for `g ≥ 1`. -/
+theorem mednykh_formula_normalised (hd : ∀ i, 0 < d i) {g : ℕ} (hg : 1 ≤ g) :
+    (Fintype.card (HomTuples G g) : k) / (Fintype.card G : k) ^ g
+      = (Fintype.card G : k) ^ (g - 1) * ∑ i, (d i : k) ^ (2 - 2 * (g : ℤ)) := by
+  have hG : (Fintype.card G : k) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  rw [mednykh_formula φ hd g, div_eq_iff (pow_ne_zero g hG)]
+  have e1 : (2 * (g : ℤ) - 1) = ((g - 1 + g : ℕ) : ℤ) := by omega
+  rw [e1, zpow_natCast, pow_add]
+  ring
+
+omit [DecidableEq G] in
+include φ in
+/-- `∑ᵢ dᵢ² = |G|`. -/
+theorem sum_sq_dim : ∑ i, d i ^ 2 = Fintype.card G := by
+  simpa using sum_sq_card_of_algEquiv φ
+
+include φ in
+/-- The number of blocks is the number `k(G)` of conjugacy classes of `G`. -/
+theorem num_blocks_eq_card_conjClasses (hd : ∀ i, 0 < d i) :
+    n = Fintype.card (ConjClasses G) := by
+  have : ∀ i, Nonempty (Fin (d i)) := fun i => ⟨⟨0, hd i⟩⟩
+  simpa using card_index_eq_card_conjClasses φ
+
+omit [CharZero k] [Fintype G] [DecidableEq G] in
+include φ in
+/-- The trivial representation: some block has dimension one. -/
+theorem exists_dim_eq_one : ∃ i, d i = 1 := by
+  obtain ⟨i, hi, -⟩ := exists_trivial_block φ
+  exact ⟨i, by simpa using hi⟩
+
+include φ in
+/-- Genus one from the character formula: `#Hom(π₁(T²), G) = |G| · n`, `n` the number of
+blocks (irreducible representations). -/
+theorem mednykh_genus_one (hd : ∀ i, 0 < d i) :
+    Fintype.card (HomTuples G 1) = Fintype.card G * n := by
+  have h := mednykh_formula φ hd 1
+  apply Nat.cast_injective (R := k)
+  rw [h]
+  simp
+
+include φ in
+/-- Genus two from the character formula: `#Hom(π₁(Σ₂), G) = |G|³ ∑ᵢ dᵢ⁻²`. -/
+theorem mednykh_genus_two (hd : ∀ i, 0 < d i) :
+    (Fintype.card (HomTuples G 2) : k) = (Fintype.card G : k) ^ 3 * ∑ i, ((d i : k) ^ 2)⁻¹ := by
+  simpa using mednykh_formula_pos φ hd (g := 2) (by norm_num)
+
+end fin
+
+/-! ## Statements about `G` alone -/
+
+section group
+
+variable (G : Type*) [Group G] [Fintype G] [DecidableEq G]
+
+/-- **The Frobenius–Mednykh formula, bundled** (blueprint statement W6).  For every finite
+group `G` there are `n : ℕ` and `d : Fin n → ℕ` with all `d i > 0` such that
+* `ℂ[G] ≃ₐ[ℂ] Π i, Matrix (Fin (d i)) (Fin (d i)) ℂ` (the `d i` are the dimensions of the
+  irreducible complex representations of `G`);
+* `n = k(G)` is the number of conjugacy classes and `∑ dᵢ² = |G|`;
+* some `d i = 1` (the trivial representation);
+* for every genus `g : ℕ`, `#Hom(π₁(Σ_g), G) = |G|^{2g-1} ∑ᵢ dᵢ^{2-2g}` (integer powers). -/
+theorem frobenius_mednykh :
+    ∃ (n : ℕ) (d : Fin n → ℕ), (∀ i, 0 < d i) ∧
+      Nonempty (MonoidAlgebra ℂ G ≃ₐ[ℂ] Π i, Matrix (Fin (d i)) (Fin (d i)) ℂ) ∧
+      n = Fintype.card (ConjClasses G) ∧ ∑ i, d i ^ 2 = Fintype.card G ∧ (∃ i, d i = 1) ∧
+      ∀ g : ℕ, (Fintype.card (HomTuples G g) : ℂ)
+        = (Fintype.card G : ℂ) ^ (2 * (g : ℤ) - 1) * ∑ i, (d i : ℂ) ^ (2 - 2 * (g : ℤ)) := by
+  obtain ⟨n, d, hd, ⟨φ⟩⟩ := exists_wedderburn ℂ G
+  exact ⟨n, d, hd, ⟨φ⟩, num_blocks_eq_card_conjClasses φ hd, sum_sq_dim φ, exists_dim_eq_one φ,
+    mednykh_formula φ hd⟩
+
+/-- For every `g ≥ 1`: `|G|^{2g-1} ≤ #Hom(π₁(Σ_g), G) ≤ |G|^{2g-1} k(G)`.
+The lower bound is the contribution of the trivial representation; the upper bound holds
+because there are `k(G)` irreducible representations, each of dimension at least one. -/
+theorem card_homTuples_bounds {g : ℕ} (hg : 1 ≤ g) :
+    Fintype.card G ^ (2 * g - 1) ≤ Fintype.card (HomTuples G g) ∧
+      Fintype.card (HomTuples G g)
+        ≤ Fintype.card G ^ (2 * g - 1) * Fintype.card (ConjClasses G) := by
+  obtain ⟨n, d, hd, ⟨φ⟩⟩ := exists_wedderburn ℂ G
+  have : ∀ i, Nonempty (Fin (d i)) := fun i => ⟨⟨0, hd i⟩⟩
+  exact card_homTuples_bounds_of_algEquiv φ hg
+
+/-- **Genus two** ("the trivial representation alone contributes `N!`, and the total weight lies
+between `N!` and `N! p(N)`"): `|G|³ ≤ #Hom(π₁(Σ₂), G) ≤ |G|³ k(G)`. -/
+theorem card_homTuples_two_bounds :
+    Fintype.card G ^ 3 ≤ Fintype.card (HomTuples G 2) ∧
+      Fintype.card (HomTuples G 2) ≤ Fintype.card G ^ 3 * Fintype.card (ConjClasses G) :=
+  card_homTuples_bounds G (g := 2) (by norm_num)
+
+/-- Genus one on the type of commuting pairs used in `Combinatorics/SurfaceGroupCount.lean`:
+`#{(a,b) : ab = ba} = k(G) |G|`. -/
+theorem card_commuting_pairs_eq :
+    Fintype.card {p : G × G // p.1 * p.2 = p.2 * p.1}
+      = Fintype.card (ConjClasses G) * Fintype.card G := by
+  rw [← card_homTuples_one G]
+  exact Fintype.card_congr (((homTuplesOneEquiv G).trans
+    (Equiv.subtypeEquivRight fun _ => Iff.rfl)).symm)
+
+/-- Genus two on the type of quadruples used in `Combinatorics/SurfaceGroupCount.lean`:
+`|G|³ ≤ #{(a,b,c,d) : ⁅a,b⁆⁅c,d⁆ = 1} ≤ |G|³ k(G)`. -/
+theorem card_genus_two_bounds :
+    Fintype.card G ^ 3
+        ≤ Fintype.card {q : G × G × G × G // ⁅q.1, q.2.1⁆ * ⁅q.2.2.1, q.2.2.2⁆ = 1} ∧
+      Fintype.card {q : G × G × G × G // ⁅q.1, q.2.1⁆ * ⁅q.2.2.1, q.2.2.2⁆ = 1}
+        ≤ Fintype.card G ^ 3 * Fintype.card (ConjClasses G) := by
+  rw [← Fintype.card_congr (homTuplesTwoEquiv G)]
+  exact card_homTuples_two_bounds G
+
+end group
+
+/-! ## The symmetric group: the statements of Sec. S6 -/
+
+section symmetric
+
+/-- **The character formula for covers** as displayed in Sec. S6:
+
+`# Hom(π₁(Σ_g), S_N) / (N!)^g = (N!)^{g-1} ∑_R (dim R)^{2-2g}`  (`g ≥ 1`),
+
+where the `d i = dim R` are the block sizes of `ℂ[S_N] ≃ Π i, M_{d i}(ℂ)`; there are
+`n = k(S_N)` (`= p(N)`, see `Combinatorics.card_conjClasses_perm`) of them, each `d i ≥ 1`, and
+one of them (the trivial representation) is `1`. -/
+theorem symmetric_group_formula (N : ℕ) :
+    ∃ (n : ℕ) (d : Fin n → ℕ), (∀ i, 0 < d i) ∧
+      Nonempty (MonoidAlgebra ℂ (Equiv.Perm (Fin N)) ≃ₐ[ℂ]
+        Π i, Matrix (Fin (d i)) (Fin (d i)) ℂ) ∧
+      n = Fintype.card (ConjClasses (Equiv.Perm (Fin N))) ∧ (∃ i, d i = 1) ∧
+      ∀ g : ℕ, 1 ≤ g →
+        (Fintype.card (HomTuples (Equiv.Perm (Fin N)) g) : ℂ) / (N.factorial : ℂ) ^ g
+          = (N.factorial : ℂ) ^ (g - 1) * ∑ i, (d i : ℂ) ^ (2 - 2 * (g : ℤ)) := by
+  obtain ⟨n, d, hd, ⟨φ⟩⟩ := exists_wedderburn ℂ (Equiv.Perm (Fin N))
+  refine ⟨n, d, hd, ⟨φ⟩, num_blocks_eq_card_conjClasses φ hd, exists_dim_eq_one φ,
+    fun g hg => ?_⟩
+  have h := mednykh_formula_normalised φ hd hg
+  rwa [Fintype.card_perm, Fintype.card_fin] at h
+
+/-- "The torus gives `p(N)`": `#Hom(π₁(T²), S_N) = N! · k(S_N)`, and `k(S_N) = p(N)`
+(`Combinatorics.card_conjClasses_perm`). -/
+theorem symmetric_group_torus (N : ℕ) :
+    Fintype.card (HomTuples (Equiv.Perm (Fin N)) 1)
+      = N.factorial * Fintype.card (ConjClasses (Equiv.Perm (Fin N))) := by
+  rw [card_homTuples_one, Fintype.card_perm, Fintype.card_fin, mul_comm]
+
+/-- "At genus two the trivial representation alone contributes `N!`, and the total weight lies
+between `N!` and `N! p(N)`": `(N!)² · N! ≤ #Hom(π₁(Σ₂), S_N) ≤ (N!)² · N! k(S_N)`. -/
+theorem symmetric_group_genus_two (N : ℕ) :
+    N.factorial ^ 2 * N.factorial ≤ Fintype.card (HomTuples (Equiv.Perm (Fin N)) 2) ∧
+      Fintype.card (HomTuples (Equiv.Perm (Fin N)) 2)
+        ≤ N.factorial ^ 2 * (N.factorial * Fintype.card (ConjClasses (Equiv.Perm (Fin N)))) := by
+  have h := card_homTuples_two_bounds (Equiv.Perm (Fin N))
+  rw [Fintype.card_perm, Fintype.card_fin] at h
+  refine ⟨by rw [← pow_succ]; exact h.1, ?_⟩
+  rw [← mul_assoc, ← pow_succ]
+  exact h.2
+
+end symmetric
 
 end ImpurityBound.Combinatorics.Mednykh

@@ -478,6 +478,29 @@ theorem crossover_losses (Tseq : ℕ → ℝ) (hpos : ∀ k, 0 < Tseq k) (hanti 
   have hS := summable_of_sum_range_le hnn hsum
   exact ⟨hnn, hS, Real.tsum_le_of_sum_range_le hnn hsum, hS.tendsto_atTop_zero⟩
 
+/-- The boundary entropy is integrable down to zero temperature, so the integral in Eq. (18)
+(`eq18_integral`) is a genuine integral: `s_B` is monotone and bounded on `(0, T]`. -/
+theorem intervalIntegrable_sB {T : ℝ} (hT : 0 < T) : IntervalIntegrable F.sB volume 0 T := by
+  have hmono : MonotoneOn F.sB (Set.Ioc 0 T) :=
+    F.sB_monotoneOn.mono (fun x hx => hx.1)
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hT.le]
+  have hmeas : AEStronglyMeasurable F.sB (volume.restrict (Set.Ioc 0 T)) :=
+    (aemeasurable_restrict_of_monotoneOn measurableSet_Ioc hmono).aestronglyMeasurable
+  refine IntegrableOn.of_bound (by simp) hmeas (max |F.s0| |F.sB T|) ?_
+  rw [ae_restrict_iff' measurableSet_Ioc]
+  refine Filter.Eventually.of_forall fun x hx => ?_
+  have h1 := F.s0_le_sB hx.1
+  have h2 := F.sB_monotoneOn (show x ∈ Set.Ioi (0:ℝ) from hx.1)
+    (show T ∈ Set.Ioi (0:ℝ) from hT) hx.2
+  rw [Real.norm_eq_abs, abs_le]
+  constructor
+  · have := neg_abs_le (F.s0)
+    have := le_max_left |F.s0| |F.sB T|
+    linarith
+  · have := le_abs_self (F.sB T)
+    have := le_max_right |F.s0| |F.sB T|
+    linarith
+
 end BoundaryFlow
 
 end ImpurityBound
