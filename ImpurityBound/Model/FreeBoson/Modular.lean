@@ -12,16 +12,19 @@ Eq. (6):
 
 `Z(L, β) = Tr e^{-β H_BB(L)} = e^{πcL/(6β)} ‖e^{-πLD/β}|B_β⟩‖²`,
 
-with `H_BB(L)` the strip Hamiltonian ("a discrete open-channel spectrum with finite Gibbs trace
-for every `L, β > 0`") and `D = L₀ + L̄₀` the bulk dilatation operator, whose spectrum is
-discrete with a unique vacuum ("compact, unitary CFT with a unique vacuum").  Here we prove,
-without any hypothesis, that these requirements are met *exactly* with central charge `c = 1`
-by the free-boson partition function `θ₃/η`:
+with `H_BB(L)` the strip Hamiltonian (the paper assumes "a finite Gibbs trace for every
+`L, β > 0`") and `D = L₀ + L̄₀` the bulk dilatation operator (the bulk is "a compact, unitary
+conformal field theory (CFT) with a unique vacuum": discrete spectrum of `D`, a single state of
+dimension `0`, a gap).  Here we prove, without any hypothesis, that these requirements are met
+*exactly* with central charge `c = 1` by the free-boson partition function `θ₃/η`:
 
 * states `St = ℤ × Osc`: a momentum `m : ℤ` and an oscillator state (occupation numbers
   `N₁, N₂, …` of the modes `n = 1, 2, …`, of level `∑ₙ n Nₙ`);
 * open-channel energies `openEnergy s / L` with `openEnergy (m, o) = π (m²/2 + level o - 1/24)`
-  (the Casimir energy `-π/(24 L)` is the `c = 1` value `-πc/(24L)`);
+  (the ground-state energy `-π/(24 L)` is the Casimir energy `-πc/(24L)` at `c = 1`, the one
+  behind "the ground-state Casimir pressure for identical conformal boundary conditions"
+  `-πc/(24L²)` below Eq. (11); `neg_pi_div_le_openEnergy`, `openEnergy_vac`), with finite Gibbs
+  trace (`summable_open`);
 * closed-channel scaling dimensions `closedDim (m, o) = m² + 2 level o`, with a unique state of
   dimension `0` and gap `1` (`closedDim_eq_zero_iff`, `one_le_closedDim`);
 * `open_closed_duality`: for `x = L/β > 0`,
@@ -37,8 +40,9 @@ imaginary axis:
 * `∑ₛ e^{-2y openEnergy s} = θ₃(iy)/η(iy)` (`tsum_open_eq_thetaIm_div_etaIm`),
 * `e^{πy/12} ∑ₛ e^{-πy closedDim s} = θ₃(iy)/η(iy)` (`tsum_closed_eq_thetaIm_div_etaIm`),
 
-where `thetaIm y = ∑ₘ e^{-πym²}` and `etaIm y = e^{-πy/12} ∏ₙ (1 - e^{-2πyn})`.  These use the
-*analytic* generating function of the oscillator levels,
+where `thetaIm y = ∑ₘ e^{-πym²}` and `etaIm y = e^{-πy/12} ∏ₙ (1 - e^{-2πyn})` are the values at
+`iy` of Mathlib's `jacobiTheta` and `ModularForm.eta` (`jacobiTheta_I_mul`, `eta_I_mul`).  The
+two displayed identities use the *analytic* generating function of the oscillator levels,
 `∑ₒ q^{level o} = ∏_{n ≥ 1} (1 - qⁿ)⁻¹` for `0 ≤ q < 1` (`Osc.tsum_pow_level`), which is proved
 here by finite truncations (finitely many modes, bounded occupation numbers) and monotone
 convergence.  The duality is then the invariance of `θ₃/η` under `y ↦ 1/y`
@@ -73,6 +77,7 @@ namespace ImpurityBound.Model.FreeBoson
 the mode `n = i + 1` is stored at the index `i`. -/
 def occLevel (o : ℕ →₀ ℕ) : ℕ := o.sum fun i k => (i + 1) * k
 
+/-- The level vanishes only for the empty configuration. -/
 theorem occLevel_eq_zero_iff (o : ℕ →₀ ℕ) : occLevel o = 0 ↔ o = 0 := by
   unfold occLevel Finsupp.sum
   rw [Finset.sum_eq_zero_iff]
@@ -113,15 +118,15 @@ section GenFun
 
 variable {q : ℝ}
 
-theorem one_sub_pow_pos (h0 : 0 ≤ q) (h1 : q < 1) (n : ℕ) : 0 < 1 - q ^ (n + 1) := by
+private theorem one_sub_pow_pos (h0 : 0 ≤ q) (h1 : q < 1) (n : ℕ) : 0 < 1 - q ^ (n + 1) := by
   have : q ^ (n + 1) < 1 := pow_lt_one₀ h0 h1 (by simp)
   linarith
 
-theorem one_sub_pow_le_one (h0 : 0 ≤ q) (n : ℕ) : 1 - q ^ (n + 1) ≤ 1 := by
+private theorem one_sub_pow_le_one (h0 : 0 ≤ q) (n : ℕ) : 1 - q ^ (n + 1) ≤ 1 := by
   have : 0 ≤ q ^ (n + 1) := pow_nonneg h0 _
   linarith
 
-theorem exists_hasProd_one_sub_pow (h0 : 0 ≤ q) (h1 : q < 1) :
+private theorem exists_hasProd_one_sub_pow (h0 : 0 ≤ q) (h1 : q < 1) :
     ∃ E : ℝ, 0 < E ∧ HasProd (fun n : ℕ => 1 - q ^ (n + 1)) E := by
   have hs : Summable fun n : ℕ => -q ^ (n + 1) :=
     ((summable_nat_add_iff 1).2 (summable_geometric_of_lt_one h0 h1)).neg
@@ -152,7 +157,7 @@ theorem tprod_one_sub_pow_le_prod (h0 : 0 ≤ q) (h1 : q < 1) (s : Finset ℕ) :
   exact Finset.prod_le_prod_of_subset_of_le_one₀ hst
     (fun i _ => (one_sub_pow_pos h0 h1 i).le) fun i _ _ => one_sub_pow_le_one h0 i
 
-theorem geom_sum_le_inv (h0 : 0 ≤ q) (h1 : q < 1) (i K : ℕ) :
+private theorem geom_sum_le_inv (h0 : 0 ≤ q) (h1 : q < 1) (i K : ℕ) :
     ∑ k ∈ range K, (q ^ (i + 1)) ^ k ≤ (1 - q ^ (i + 1))⁻¹ :=
   sum_le_hasSum _ (fun _ _ => pow_nonneg (pow_nonneg h0 _) _)
     (hasSum_geometric_of_lt_one (pow_nonneg h0 _) (pow_lt_one₀ h0 h1 (by simp)))
@@ -186,6 +191,7 @@ theorem sum_pow_occLevel_le (h0 : 0 ≤ q) (h1 : q < 1) (u : Finset (ℕ →₀ 
     _ ≤ (∏' n : ℕ, (1 - q ^ (n + 1)))⁻¹ :=
         inv_anti₀ (tprod_one_sub_pow_pos h0 h1) (tprod_one_sub_pow_le_prod h0 h1 s)
 
+/-- `∑ q^{∑ n Nₙ}` over all finitely supported occupation numbers converges for `0 ≤ q < 1`. -/
 theorem summable_pow_occLevel (h0 : 0 ≤ q) (h1 : q < 1) :
     Summable fun o : ℕ →₀ ℕ => q ^ occLevel o :=
   summable_of_sum_le (fun _ => pow_nonneg h0 _) (sum_pow_occLevel_le h0 h1)
@@ -249,6 +255,7 @@ instance : Inhabited Osc := ⟨vac⟩
 
 @[simp] theorem occ_vac : vac.occ = 0 := rfl
 
+/-- The level is `∑ₙ n Nₙ` (the mode `n = i + 1` is stored at the index `i`). -/
 theorem level_eq_sum (o : Osc) : o.level = o.occ.sum fun i k => (i + 1) * k := rfl
 
 @[simp] theorem level_vac : vac.level = 0 := by
@@ -258,6 +265,7 @@ theorem level_eq_sum (o : Osc) : o.level = o.occ.sum fun i k => (i + 1) * k := r
 theorem level_eq_zero_iff (o : Osc) : o.level = 0 ↔ o = Osc.vac :=
   occLevel_eq_zero_iff o.occ
 
+/-- Every oscillator state other than the vacuum has level at least `1`. -/
 theorem one_le_level {o : Osc} (h : o ≠ vac) : 1 ≤ o.level :=
   Nat.one_le_iff_ne_zero.2 fun h0 => h ((level_eq_zero_iff o).1 h0)
 
@@ -280,6 +288,7 @@ end Osc
 
 /-! ### The theta function and the eta function on the imaginary axis -/
 
+/-- The Gaussian series `∑_{m ∈ ℤ} e^{-am²}` converges for `a > 0`. -/
 theorem summable_exp_neg_mul_int_sq {a : ℝ} (ha : 0 < a) :
     Summable fun m : ℤ => Real.exp (-(a * (m : ℝ) ^ 2)) := by
   have h := summable_pow_mul_jacobiTheta₂_term_bound 0 (div_pos ha Real.pi_pos) 0
@@ -290,6 +299,18 @@ theorem summable_exp_neg_mul_int_sq {a : ℝ} (ha : 0 < a) :
 
 /-- The Jacobi theta function on the imaginary axis: `θ₃(iy) = ∑_{m ∈ ℤ} e^{-πym²}`. -/
 noncomputable def thetaIm (y : ℝ) : ℝ := ∑' m : ℤ, Real.exp (-(π * y * (m : ℝ) ^ 2))
+
+/-- `thetaIm y` is the value of Mathlib's Jacobi theta function `jacobiTheta` at `iy`. -/
+theorem jacobiTheta_I_mul (y : ℝ) : jacobiTheta (Complex.I * y) = (thetaIm y : ℂ) := by
+  unfold jacobiTheta thetaIm
+  rw [Complex.ofReal_tsum]
+  refine tsum_congr fun m => ?_
+  rw [Complex.ofReal_exp]
+  congr 1
+  push_cast
+  ring_nf
+  rw [Complex.I_sq]
+  ring
 
 /-- The `S`-transformation of `θ₃` on the imaginary axis (Poisson summation):
 `θ₃(iy) = y^{-1/2} θ₃(i/y)`. -/
@@ -304,9 +325,10 @@ theorem thetaIm_S {y : ℝ} (hy : 0 < y) : thetaIm y = (√y)⁻¹ * thetaIm y�
 noncomputable def etaIm (y : ℝ) : ℝ :=
   Real.exp (-(π * y / 12)) * ∏' n : ℕ, (1 - Real.exp (-(2 * π * y)) ^ (n + 1))
 
-theorem exp_neg_lt_one {a : ℝ} (ha : 0 < a) : Real.exp (-a) < 1 := by
+private theorem exp_neg_lt_one {a : ℝ} (ha : 0 < a) : Real.exp (-a) < 1 := by
   simpa using Real.exp_lt_exp.2 (neg_lt_zero.2 ha)
 
+/-- `η(iy) > 0` for `y > 0`. -/
 theorem etaIm_pos {y : ℝ} (hy : 0 < y) : 0 < etaIm y :=
   mul_pos (Real.exp_pos _)
     (tprod_one_sub_pow_pos (Real.exp_pos _).le (exp_neg_lt_one (by positivity)))
@@ -345,7 +367,7 @@ theorem eta_I_mul {y : ℝ} (hy : 0 < y) : ModularForm.eta (Complex.I * y) = (et
   congr 1
   exact hprod.tprod_eq
 
-theorem sq_csqrt (z : ℂ) : Complex.sqrt z ^ 2 = z := by
+private theorem sq_csqrt (z : ℂ) : Complex.sqrt z ^ 2 = z := by
   simp [Complex.sqrt]
 
 /-- The `S`-transformation of `η` on the imaginary axis: `η(i/y) = √y η(iy)`.  Deduced from
@@ -390,10 +412,17 @@ noncomputable def openEnergy (s : St) : ℝ := π * ((s.1 : ℝ) ^ 2 / 2 + s.2.l
 /-- Closed-channel scaling dimensions `m² + 2 level`. -/
 noncomputable def closedDim (s : St) : ℝ := (s.1 : ℝ) ^ 2 + 2 * s.2.level
 
+/-- The open-channel ground state has the `c = 1` Casimir energy `-π/24` (in units of `1/L`). -/
 @[simp] theorem openEnergy_vac : openEnergy (0, Osc.vac) = -(π / 24) := by
   simp [openEnergy]; ring
 
+/-- The closed-channel vacuum has dimension `0`. -/
 @[simp] theorem closedDim_vac : closedDim (0, Osc.vac) = 0 := by
+  simp [closedDim]
+
+/-- The lightest non-vacuum closed-channel state `(m, o) = (1, vac)` has dimension `1`: the gap
+bound `one_le_closedDim` is attained, and the closed-channel spectrum is not just the vacuum. -/
+theorem closedDim_one_vac : closedDim (1, Osc.vac) = 1 := by
   simp [closedDim]
 
 /-- The open-channel spectrum is bounded below by the `c = 1` Casimir energy `-π/24` (in units
@@ -403,6 +432,7 @@ theorem neg_pi_div_le_openEnergy (s : St) : -(π / 24) ≤ openEnergy s := by
   unfold openEnergy
   linarith
 
+/-- Closed-channel scaling dimensions are nonnegative (unitarity). -/
 theorem closedDim_nonneg (s : St) : 0 ≤ closedDim s := by
   unfold closedDim
   positivity
@@ -454,6 +484,7 @@ theorem exp_neg_mul_closedDim (t : ℝ) (s : St) :
   unfold closedDim
   ring
 
+/-- The double series over momenta and oscillator states converges. -/
 theorem summable_gauss_mul_pow_level {a q : ℝ} (ha : 0 < a) (h0 : 0 ≤ q) (h1 : q < 1) :
     Summable fun s : St => Real.exp (-(a * (s.1 : ℝ) ^ 2)) * q ^ s.2.level :=
   Summable.mul_of_nonneg (f := fun m : ℤ => Real.exp (-(a * (m : ℝ) ^ 2)))
