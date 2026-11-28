@@ -1,5 +1,12 @@
 # Blueprint: Lean 4 formalization of "Bulk Entanglement Bounds Quantum Impurity Entropy from Below"
 
+> **Historical design document.**  This file is the working specification that was used while
+> the formalization was being written (module by module, with proofs still missing).  The final
+> statements, the trust boundary (physical inputs) and the verification procedure are those of
+> `README.md` and of the module docstrings; where they differ from this file, this file is out
+> of date.  In particular the proofs referred to below as `sorry` skeletons are all complete,
+> and the final list of physical inputs is the one in `README.md`.
+
 This file is the working specification of the formalization.  It lists every module, the
 statements it must prove, and how the statements correspond to the paper.
 
@@ -809,4 +816,5 @@ finite level set `ε : K → ℝ`, `addImpurity F K ε : BoundaryFlow 𝒞` (`ψ
 
 Verification procedure after the audit: `lake build`; `lake env lean scripts/AxiomAudit.lean`
 (axioms of every declaration + import coverage of every file under `ImpurityBound/`);
-`lake env leanchecker <all modules>` (independent kernel replay).
+`./scripts/kernel-replay.sh` (independent kernel replay with `leanchecker`, one module per
+invocation).

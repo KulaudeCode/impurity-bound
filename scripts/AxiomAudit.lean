@@ -12,8 +12,8 @@ It also fails if some `.lean` file under `ImpurityBound/` is not in the import c
 root module `ImpurityBound` (such a file would be neither built nor audited).
 
 Run from the project root with `lake env lean scripts/AxiomAudit.lean`.  This audit complements,
-and does not replace, the kernel check performed by `lake build` (and by the independent replay
-`lake env leanchecker ImpurityBound`).
+and does not replace, the kernel check performed by `lake build` (and by the independent
+per-module replay `./scripts/kernel-replay.sh`).
 -/
 
 open Lean Elab Command
@@ -42,11 +42,13 @@ elab "#audit_axioms" : command => do
   let mut count : Nat := 0
   let modNames := env.header.moduleNames
   for (n, _) in env.constants.toList do
-    let ours : Bool := match env.getModuleIdxFor? n with
-      | some idx => (`ImpurityBound).isPrefixOf modNames[idx.toNat]!
-      | none => true   -- declared in this file
-    if ours then
-      count := count + 1
+    -- `some true`: declared in a library module; `some false`: declared in this script
+    -- (visited as well, but not counted); `none`: declared elsewhere (Lean core, Mathlib, …)
+    let ours : Option Bool := match env.getModuleIdxFor? n with
+      | some idx => if (`ImpurityBound).isPrefixOf modNames[idx.toNat]! then some true else none
+      | none => some false
+    if let some inLibrary := ours then
+      if inLibrary then count := count + 1
       st := ((visit env n n).run st).2
   -- import coverage: every `.lean` file under `ImpurityBound/` must be in the import closure
   let files ← (System.FilePath.walkDir "ImpurityBound" : IO _)

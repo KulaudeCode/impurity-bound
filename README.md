@@ -41,10 +41,13 @@ theorem ImpurityBound.main_theorem {𝒞 : BulkCFT} (F : BoundaryFlow 𝒞) (W :
   * `c = 0`(`Model/Trivial.lean`):自明なバルク理論と、切り離された有限準位の不純物。
     ただし `c = 0` では仮定そのものから閉チャネル状態が真空に比例することが従うため
     (`BoundaryFlow.ψt_eq_vac_of_c_eq_zero`)、このモデルは必然的に退化しています。
-  * `c = 1`(`Model/FreeBoson.lean`):`c = 1` の指標 `θ₃/η` の S 不変性
+  * `c = 1`(`Model/FreeBoson.lean`。双対性は `Model/FreeBosonModular.lean`、Hilbert 空間の
+    構成は `Model/FreeBosonHilbert.lean`):`c = 1` の指標 `θ₃/η` の S 不変性
     (`Model.FreeBoson.open_closed_duality`)を開閉双対性として用い、閉チャネル状態が励起成分を
     もつ(`⟨D⟩ > 0`、`a₀ < 1`)例。`Model.exists_model_c_one`、
-    `Model.exists_model_c_one_nondegenerate`。**このモデルの `P`・`U`・`Θ`・`I3` は仮定を満たす
+    `Model.exists_model_c_one_nondegenerate`。このモデルは `z_B ≡ 1`、`s_B(T) ≡ 0` の共形境界で、
+    温度依存性は自明です(`Model.addImpurity` を適用すると、温度依存する `c = 1` の例が
+    得られます)。**このモデルの `P`・`U`・`Θ`・`I3` は仮定を満たす
     ように構成した数学的な例であり、実際の自由ボソン CFT の縫い合わせ振幅・Möbius ユニタリ・
     相互情報量ではありません**(コンパクトボソンの半径や境界条件も特定していません)。
     示しているのは「仮定が `c = 1` で互いに矛盾しない」ことだけで、「実際の CFT が仮定を満たす」
@@ -65,11 +68,15 @@ lake env lean scripts/AxiomAudit.lean   # 全宣言の公理監査 + インポ�
   失敗します。また、`ImpurityBound/` 以下にルートモジュールからインポートされていない `.lean`
   ファイル(=ビルドも監査もされないファイル)があれば失敗します。
 * 公理監査はカーネルによる型検査の代わりではありません。型検査は `lake build` が行い、
-  `scripts/kernel-replay.sh` が `leanchecker` で各モジュールの宣言を独立にカーネルで再検証します。
-  再検証はモジュールを 1 つずつ順に実行します。Lean v4.36.0 の `leanchecker` は、1 回の呼び出しで
-  複数のモジュールを再検証するとセグメンテーション違反で異常終了するためです(Mathlib 自身の
-  モジュールでも同じ現象が起きます)。同じ理由で、このライブラリでは「`X.lean` と同名ディレクトリ
-  `X/` が並ぶ」配置を避けています。
+  `scripts/kernel-replay.sh` が `leanchecker` で `ImpurityBound/` 以下の各モジュールの宣言を
+  独立にカーネルで再検証します。再検証はモジュールを 1 つずつ順に実行します。Lean v4.36.0 の
+  `leanchecker` は、指定した名前を接頭辞にもつモジュールの `.olean` をすべて対象にし、1 回の
+  呼び出しで複数のモジュールを再検証するとセグメンテーション違反で異常終了するためです
+  (Mathlib 自身のモジュールでも同じ現象が起きます)。このため、スクリプトは再検証の前に、
+  対応するソースファイルのないビルド成果物(リネーム・削除されたモジュールの残骸)を削除します。
+  また、ルートモジュール `ImpurityBound.lean`(import のみで宣言を含まず、再検証の対象外)を除いて、
+  あるモジュール名が別のモジュール名の接頭辞になる配置(`X.lean` と同名ディレクトリ `X/`)を
+  避けています。
 
 GitHub Actions(`.github/workflows/lean.yml`)でも同じビルド・監査・再検証を実行します。
 
@@ -81,7 +88,7 @@ GitHub Actions(`.github/workflows/lean.yml`)でも同じビルド・監査・再
 
 | 入力(論文) | Lean での形 |
 |---|---|
-| コンパクト・ユニタリ CFT、真空の一意性、バルクギャップ `Δ₁ > 0` | `BulkCFT.basis`, `Δ`, `vac`, `Δ_vac`, `gap_pos`, `gap_le`, `c_nonneg` |
+| コンパクト・ユニタリ CFT、真空の一意性、バルクギャップ `Δ₁ > 0` | `BulkCFT.c`, `ι`, `H`, `basis`, `Δ`, `vac`, `Δ_vac`, `gap`, `gap_pos`, `gap_le`, `c_nonneg` |
 | 式 (13)・(14)+S3・S4 節:3 穴球面の振幅のノルムが `exp I⁽³⁾(1/2)` 以下 | `BulkCFT.I3`(実数パラメータ), `P`, `P_bound` |
 | 真空で埋めた円環の転送作用素 `P(Ω,v) = e^{-πD/3} U e^{-ℓD} v`(S4 節) | `BulkCFT.U`, `U_vac`, `P_vac`(`ℓ = Geometry.ellStar`) |
 | 反線形な鏡映 `Θ` | `BulkCFT.Θ`, `Θ_vac` |
@@ -92,16 +99,16 @@ GitHub Actions(`.github/workflows/lean.yml`)でも同じビルド・監査・再
 | 式 (11):カイラル量子エネルギー不等式、`p = ⟨T_ξξ⟩ + ⟨T_ηη⟩` | `BoundaryFlow.qei` |
 | 鏡映正値性:`(v,w) ↦ ⟨ψ_u|P(Θv,w)⟩` が半正定値 | `BoundaryFlow.rp` |
 | 式 (S2):Möbius 共変性 `⟨D⟩_{U†ψ_u} = λ⟨D⟩_{ψ_u}`(`λ = Geometry.lamStar`) | `BoundaryFlow.mobius` |
-| `e^{2I⁽³⁾(x)}` の正係数展開、ツイスト場 4 点関数の交差対称性、`I⁽³⁾(1/2)` との整合 | `TwistData.coeff_nonneg`, `expansion`, `crossing`, `I3fun_half` |
+| `e^{2I⁽³⁾(x)}` の正係数展開、ツイスト場 4 点関数の交差対称性、`I⁽³⁾(1/2)` との整合 | `TwistData.I3fun`, `σ`, `coeff`, `expo`, `coeff_nonneg`, `expansion`, `crossing`, `I3fun_half` |
 
 個別の定理の仮定として入る入力:
 
 | 入力(論文) | Lean での形 |
 |---|---|
-| 対称オービフォールド:境界縮退度の公式 [15](式 (20)) | 定義 `Orbifold.orbifoldDegeneracy` |
-| (S6) のレプリカ公式、(S7) の一様評価 `Z_Ising(Y_φ) ≤ e^{O(N)}`、Weyl 項 | `Orbifold.I3_le_of_S6`, `I2_le_of_S6` の仮定 `hS6`, `hZ`, `hW` |
-| Ref. [15]:自明表現の境界ではストリップのトレースが置換一重項への射影になる | `Orbifold.eq22_of_singlet_projection` などの仮定 `hZ` |
-| Ref. [1]:Ising 1 コピーの流れは固定境界で終わる(`s_h(0) = −½ log 2`) | 同、仮定 `hIR` |
+| 式 (20) [15]:対称オービフォールドは `c = N/2`(1 コピーは `c₁ = 1/2`)で、縮退度 `g_seed^N dim R/√N!`(自由境界・自明表現で `1/√N!`、`s_UV = −½ log N!`)の境界をもつ | 定義 `Orbifold.orbifoldDegeneracy`(`sUV_eq` は計算のみ);`Orbifold/Link.lean` の定理の仮定 `hc`, `hc1`;`I3fun_ge_of_conformal` の仮定 `hg`、`I3fun_ge_of_flow` の仮定 `hUV`(`s_B(T) ≤ −½ log N!` となる流れの存在) |
+| (S6) のレプリカ公式、(S7) の一様評価 `Z_Ising(Y_φ) ≤ e^{O(N)}`、Weyl 項 | `Orbifold.I3_le_of_S6`, `I2_le_of_S6` の仮定 `hS6`, `hZ`, `hW`, `hpos`(被覆の分配関数の和が正)。その結論(式 (21) の上界)は `entropy_loss_le_of_flow`, `eq22_of_singlet_projection` に仮定 `hI3` として渡します |
+| Ref. [15]:自明表現の境界ではストリップのトレースが置換一重項への射影になる | `Orbifold.eq22_of_singlet_projection`, `zB_orbifold`, `sB_orbifold` などの仮定 `hZ` |
+| Ref. [1]:Ising 1 コピーの流れは自由境界(`g_seed = 1`、`T → ∞` で `s_h(T) → 0`)から始まり、固定境界(`s_h(0) = −½ log 2`)で終わる | 紫外端:`Orbifold.sUV_of_singlet_projection`, `sB_le_sUV_of_singlet_projection`, `tendsto_entropy_loss_of_singlet_projection` の仮定 `hUV`;赤外端:`eq22_of_singlet_projection`, `s0_of_singlet_projection` などの仮定 `hIR` |
 | Ref. [17]:折り畳みで `c` と `I⁽³⁾(1/2)` が 2 倍になり、清浄な導線は単位縮退度の境界になる | `BoundaryFlow.folded_wire_bound` の仮定 `hc`, `hI`, `hclean` |
 | 積理論で `c` と `I⁽³⁾(1/2)` が加法的 | `BoundaryFlow.product_theory_bound` の仮定 |
 | コンパクトボソンのレプリカ公式 (S1)、`g_N`, `g_D`(式 (5)) | `CompactBoson/Theta.lean` の定義 `I3`, `gN`, `gD` |
@@ -177,14 +184,26 @@ GitHub Actions(`.github/workflows/lean.yml`)でも同じビルド・監査・再
 
 ### 形式化していない記述
 
-次の記述は、Lean の定理としても仮定としても現れません(主結果の導出には使われません)。
+次の記述は、Lean の定理として導出していません(主結果の導出には使われません)。
 
 * 「各有限 `N` でツイスト場の OPE により `x → 0` で `I⁽³⁾(x) → 0`」(本文 4 ページ)。
   `TwistData` は恒等項の規格化を含まないため、この極限は導けません(`c = 1` モデルの
   `freeBosonTwistVac` はこの性質をもつ例です)。
+* 「区間の端点での紫外発散は `I⁽ⁿ⁾(x)` で相殺する」(1 ページ)。スカラーの補題
+  `renyiMutualInfo_rescale` があるだけです。
+* 「Neumann 境界の境界ポテンシャルの第 1 高調波は次元 `1/R²` をもち、`R > 1` で relevant に
+  なって Dirichlet 境界への流れを起こす」(2 ページ)。算術 `first_harmonic_relevant`
+  (`R > 1 → 1/R² < 1`)だけで、`g_N` から `g_D` への流れは形式化していません。
+  「第 1 のボソンは次元 `1/(2R²)` のスカラーをもつ」も、不等式 `product_theory_gap` だけです。
+* 「右辺は同一の共形境界条件に対する基底状態の Casimir 圧力である」(3 ページ)。
+  `neg_deriv_casimir_energy` は引用した公式を微分しているだけで、導出ではありません。
+* 「軽いバルク励起はそれ自体で式 (12) を満たしうる」、「Rényi 指数 2 では切断の両側が円環になり、
+  縫い合わせに使える円が 2 つしかない」(3 ページ)。
+* 「`C_B(T)` が `T → 0` で高さ一定の狭いピークを増やしても式 (4) の積分は有限でありうる」
+  (4 ページ)。
 * S3 節の「3 つの単連結なキャップ」の単連結性(連結成分であることまでは証明しています)。
-* 導入部の Ising の数値(`s_B` が `0` から `−½ log 2` へ)、図 1 そのもの(傾きの極限値は
-  証明済み)、実験・文献への言及。
+* 導入部の Ising の例そのもの(端点の値 `0` と `−½ log 2` は、Orbifold の定理の仮定 `hUV`,
+  `hIR` としてのみ現れます)、図 1 そのもの(傾きの極限値は証明済み)、実験・文献への言及。
 
 S3 節の Koebe 反復の収束と円形一様化、S4 節の Dirichlet エネルギーの単調性の議論、
 S6 節の熱核評価 (S7) は、証明の対象ではなく、上の信頼境界の表の入力に含まれています。
@@ -199,15 +218,19 @@ S6 節の熱核評価 (S7) は、証明の対象ではなく、上の信頼境�
   一般の `u` の式 (16) は S4 節の形(`2/3 → u`、`1 → u + 1/3`)で述べています。
 * **式 (22) の下界**:`Orbifold.eq22_of_flows`、`s0_of_uniform_field` は
   `s_B = N s_h − ½ log N!` を仮定として受け取る補助的な形です。論文どおり (S8) から導出した形は
-  `eq22_of_singlet_projection` です。
+  `eq22_of_singlet_projection` です。Lean の式 (22) は任意の流れの集合 `flows` について述べて
+  おり、`s_UV` は定数 `−½ log N!` です。一様磁場の流れが実際に `s_UV` から始まること
+  (`T → ∞` で `s_B → s_UV`)は `sUV_of_singlet_projection` で、1 コピーの紫外端の値 `hUV` を
+  仮定します。
 * **S6 節の指標公式**:任意の有限群に対する Frobenius–Mednykh 公式として証明しています
   (Mathlib の Wedderburn–Artin の定理と Maschke の定理から、既約表現全体にわたる和として導出)。
   論文が実際に使う帰結(トーラスの重み `p(N)`、種数 2 の重みが `N!` と `N!·p(N)` の間)は、
   それとは独立に初等的な数え上げでも証明しています。
 * **「`u → ∞` で式 (10) の Casimir 項が発散する」**には `c > 0` が必要です
   (`BoundaryFlow.tendsto_eq10_rhs_atBot`)。`c = 0` では右辺は恒等的に `0` です。
-* **Lean の慣習**:`Real.log`、`Real.sqrt`、除算は定義域の外でジャンク値 `0` を返すため、
-  必要な箇所には正値性の仮定(`0 < R`、`0 < u` など)が付いています。
+* **Lean の慣習**:`Real.sqrt` は負の数で `0`、除算は 0 除算で `0`、`Real.log` は
+  `Real.log 0 = 0`・負の数では `log |x|` という値を返すため、必要な箇所には正値性の仮定
+  (`0 < R`、`0 < u` など)が付いています。
 * 各モジュール冒頭の docstring に、対応する論文の箇所と、論文の記述との細かな差異
   (向きの規約、極での扱いなど)を記載しています。
 
@@ -224,6 +247,7 @@ ImpurityBound/
   Combinatorics/ S6 節の数え上げと指標公式
   Orbifold/    式 (S8)、式 (20)–(22)
   Model/       仮定の無矛盾性を示すモデル(c = 0、c = 1)、不純物の追加
-scripts/AxiomAudit.lean   公理監査
-docs/BLUEPRINT.md         形式化の設計書(英語)
+scripts/AxiomAudit.lean   公理監査(全宣言の公理、インポート漏れ)
+scripts/kernel-replay.sh  カーネル再検証(leanchecker、1 モジュールずつ)
+docs/BLUEPRINT.md         形式化の設計書(英語、作業時の仕様書。最終状態は本 README が正)
 ```
