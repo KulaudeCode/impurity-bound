@@ -8,7 +8,7 @@ This file formalizes the following parts of the paper
 
 ## The second line of Eq. (3)
 
-The paragraph after Eq. (17) reads:
+The paragraph following Eq. (17) (after "This proves the first line of Eq. (3)") reads:
 
 > To obtain the result for arbitrary intervals, crossing of the twist-field four-point function
 > gives `I⁽³⁾(x) - I⁽³⁾(1-x) = (2c/9) log (x/(1-x))`.  […]  Differentiating at `x = 1/2` gives
@@ -22,6 +22,8 @@ are *hypotheses* of the theorems below; every deduction is proved.
 * `convexOn_log_tsum_exp` : "its logarithm is therefore convex in `log x`": for `aₖ ≥ 0` the
   function `t ↦ log ∑ₖ aₖ e^{hₖ t}` is convex on every convex set on which the sum converges and
   is positive (Hölder's inequality; `LogConvex.tsum_exp_interp_le` is the multiplicative form).
+  `convexOn_log_tsum_exp_of_pos` is the variant on the whole domain of convergence, with the
+  side conditions (convexity of the domain, positivity of the sum) proved.
 * `convexOn_comp_exp_of_expansion` : hence `t ↦ I(e^t)` is convex on `t < 0`, i.e. `I` is convex
   in `log x` on `0 < x < 1`.
 * `tangent_bound_of_crossing` : convexity in `log x` and crossing give
@@ -131,6 +133,21 @@ theorem tsum_exp_interp_le {σ : Type*} (a h : σ → ℝ) (ha : ∀ k, 0 ≤ a 
   simp only [hfp, hgq, hfg, one_div, inv_inv] at key
   exact key
 
+/-- The domain of convergence of `∑ₖ aₖ e^{hₖ t}` (`aₖ ≥ 0`) is convex. -/
+theorem convex_setOf_summable {σ : Type*} (a h : σ → ℝ) (ha : ∀ k, 0 ≤ a k) :
+    Convex ℝ {t : ℝ | Summable (fun k => a k * Real.exp (h k * t))} := by
+  intro t₁ ht₁ t₂ ht₂ θ μ hθ hμ hθμ
+  simp only [smul_eq_mul]
+  rcases hθ.eq_or_lt with rfl | hθ'
+  · have : μ = 1 := by linarith
+    subst this
+    simpa using ht₂
+  rcases hμ.eq_or_lt with rfl | hμ'
+  · have : θ = 1 := by linarith
+    subst this
+    simpa using ht₁
+  exact (tsum_exp_interp_le a h ha hθ' hμ' hθμ ht₁ ht₂).1
+
 end LogConvex
 
 /-- A (generalised) power series with nonnegative coefficients is log-convex in `log x`:
@@ -167,6 +184,17 @@ theorem convexOn_log_tsum_exp {σ : Type*} (a h : σ → ℝ) (ha : ∀ k, 0 ≤
           μ * Real.log (∑' k, a k * Real.exp (h k * t₂)) := by
         rw [Real.log_mul (Real.rpow_pos_of_pos h1 _).ne' (Real.rpow_pos_of_pos h2 _).ne',
           Real.log_rpow h1, Real.log_rpow h2]
+
+/-- Variant of `convexOn_log_tsum_exp` without side conditions: a generalised power series with
+nonnegative coefficients, not all zero, is log-convex in `log x` on its whole domain of
+convergence (which is convex, and on which the sum is automatically positive). -/
+theorem convexOn_log_tsum_exp_of_pos {σ : Type*} (a h : σ → ℝ) (ha : ∀ k, 0 ≤ a k)
+    {k₀ : σ} (hk₀ : 0 < a k₀) :
+    ConvexOn ℝ {t : ℝ | Summable (fun k => a k * Real.exp (h k * t))}
+      (fun t => Real.log (∑' k, a k * Real.exp (h k * t))) :=
+  convexOn_log_tsum_exp a h ha _ (LogConvex.convex_setOf_summable a h ha) (fun _ ht => ht)
+    (fun _ ht => Summable.tsum_pos ht (fun k => mul_nonneg (ha k) (Real.exp_pos _).le) k₀
+      (mul_pos hk₀ (Real.exp_pos _)))
 
 /-- If `e^{2I(x)} = ∑ₖ aₖ x^{hₖ}` with `aₖ ≥ 0` for `0 < x < 1`, then `I` is convex in `log x`:
 the function `t ↦ I(e^t)` is convex on `t < 0`. -/
@@ -526,7 +554,8 @@ theorem mutualInfo_tangent_bound_sharp (c : ℝ) :
 /-! ## Rényi entropies and mutual information: Eqs. (2) and (13) -/
 
 /-- Eq. (2), first line: the Rényi entropy `S⁽ⁿ⁾(A) = (1/(1-n)) log Tr ρ_Aⁿ`, as a function of the
-Rényi index `n` and of the trace `t = Tr ρ_Aⁿ`. -/
+Rényi index `n` and of the trace `t = Tr ρ_Aⁿ`.  (The paper uses `n = 2, 3`; the definition is
+meaningful for `n ≠ 1`.) -/
 noncomputable def renyiEntropy (n t : ℝ) : ℝ := 1 / (1 - n) * Real.log t
 
 /-- Eq. (2), second line: the Rényi mutual information
