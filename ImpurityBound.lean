@@ -30,5 +30,6 @@ import ImpurityBound.Core.VacuumAmplitude
 import ImpurityBound.Core.MainBound
 import ImpurityBound.Core.LowTemperature
 import ImpurityBound.Orbifold.Main
+import ImpurityBound.Orbifold.Link
 -- consistency of the hypotheses
 import ImpurityBound.Model.Trivial
