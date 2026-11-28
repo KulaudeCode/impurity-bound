@@ -82,8 +82,9 @@ theorem contDiffOn_two_of_summable_increments {F : ℕ → ℝ → ℝ} {f : ℝ
     ⟨_, rfl⟩
   have hlim2 : ∀ x ∈ Ioo a b, Tendsto (fun n => iteratedDeriv 2 (F n) x) atTop (𝓝 (G₂ x)) := by
     intro x hx
+    obtain ⟨l, hl⟩ := cauchySeq_tendsto_of_complete (hcau2 x hx)
     rw [hG₂]
-    exact CauchySeq.tendsto_lim (hcau2 x hx)
+    simpa only [hl.limUnder_eq] using hl
   have hdist2 : ∀ x ∈ Ioo a b, ∀ n, |G₂ x - iteratedDeriv 2 (F n) x| ≤ ∑' k, d (n + k) := by
     intro x hx n
     have h := dist_le_tsum_of_dist_le_of_tendsto d (hdd x hx) hds (hlim2 x hx) n
@@ -142,8 +143,9 @@ theorem contDiffOn_two_of_summable_increments {F : ℕ → ℝ → ℝ} {f : ℝ
       Tendsto (fun n => deriv (F n) x) atTop (𝓝 (G₁ x)) := by
     intro h hh x hx
     have hc : CauchySeq (fun n => deriv (F n) x) := (hcau1 h hh).cauchy_map hx
+    obtain ⟨l, hl⟩ := cauchySeq_tendsto_of_complete hc
     rw [hG₁]
-    exact CauchySeq.tendsto_lim hc
+    simpa only [hl.limUnder_eq] using hl
   have hunif1 : ∀ h, 0 < h →
       TendstoUniformlyOn (fun n => deriv (F n)) G₁ atTop (Ioo (a + h) (b - h)) :=
     fun h hh => (hcau1 h hh).tendstoUniformlyOn_of_tendsto (hlim1 h hh)
