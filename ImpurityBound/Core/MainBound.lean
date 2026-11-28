@@ -13,6 +13,24 @@ import ImpurityBound.Analysis.LogConvex
 * `main_bound_cross_ratio` — Eq. (3), second line:
   `-I⁽³⁾(1/2) - c ≥ -I⁽³⁾(x) - c + (2c/9) log(2x)` for `0 < x < 1`.
 * `conformal_boundary_bound` — `g_B ≥ exp[-I⁽³⁾(1/2) - c]` for a conformal boundary.
+
+## Proofs
+
+Every statement is deduced from the hypotheses bundled in `BulkCFT`, `BoundaryFlow`, `TwistData`
+(`Core/Setup.lean`) and from the results of `Core/VacuumAmplitude.lean`:
+
+* Eq. (8) is the chain rule for `F_B(T) = -T log z_B(1/T)`, using `z_B > 0` and the
+  differentiability of `z_B` (`MainBound.hasDerivAt_FB`).
+* "The closed-channel vacuum bounds `F_B(T)` below by half the strip free energy": the logarithm
+  of Eq. (6) gives `½ F_BB(L,T) - F_B(T) = T [log a₀(u) - πcu/12]`
+  (`MainBound.half_FBB_sub_FB`), and `a₀ ≤ 1`, `c ≥ 0`.
+* "At fixed `L` the latter increases upon cooling because the strip has nonnegative Gibbs
+  entropy": `freeEnergy_antitoneOn`.
+* Eq. (9) and the inequality of Eq. (10): `tangent_bracket_all`, `entropy_ge_of_tangent_bracket`
+  (thermal g-theorem `F.g_theorem`).
+* Eq. (3), first line: Eq. (10) on the square strip `L = β` (`u = 1`) and Eq. (17).
+* Eq. (3), second line: `mutualInfo_tangent_bound` (log-convexity of the positive `x`-expansion
+  and crossing).
 -/
 
 open scoped InnerProductSpace ContDiff ComplexConjugate
@@ -24,6 +42,13 @@ namespace BoundaryFlow
 
 variable {𝒞 : BulkCFT} (F : BoundaryFlow 𝒞)
 
+/-! ### Auxiliary lemmas
+
+They live in the sub-namespace `BoundaryFlow.MainBound`, so that their names cannot collide with
+lemmas of the neighbouring modules. -/
+
+namespace MainBound
+
 /-- `z_B` is differentiable at every `β > 0` (the field `zB_differentiable`, restated for the
 definition `F.zB`). -/
 theorem differentiableAt_zB {β : ℝ} (hβ : 0 < β) : DifferentiableAt ℝ F.zB β :=
@@ -32,7 +57,7 @@ theorem differentiableAt_zB {β : ℝ} (hβ : 0 < β) : DifferentiableAt ℝ F.z
 /-- `log z_B` is differentiable at every `β > 0` (because `z_B > 0`). -/
 theorem differentiableAt_log_zB {β : ℝ} (hβ : 0 < β) :
     DifferentiableAt ℝ (fun b => Real.log (F.zB b)) β :=
-  (F.differentiableAt_zB hβ).log (F.zB_pos hβ).ne'
+  (differentiableAt_zB F hβ).log (F.zB_pos hβ).ne'
 
 /-- The derivative of the boundary free energy `F_B(T) = -T log z_B(1/T)`:
 `F_B'(T) = -(1 - β∂_β) log z_B(β)` at `β = 1/T`. -/
@@ -43,7 +68,7 @@ theorem hasDerivAt_FB {T : ℝ} (hT : 0 < T) :
   have hβ : 0 < 1 / T := one_div_pos.2 hT
   have hlog : HasDerivAt (fun β => Real.log (F.zB β))
       (deriv (fun β => Real.log (F.zB β)) (1 / T)) (1 / T) :=
-    (F.differentiableAt_log_zB hβ).hasDerivAt
+    (differentiableAt_log_zB F hβ).hasDerivAt
   have hinv : HasDerivAt (fun T : ℝ => 1 / T) (-(T ^ 2)⁻¹) T := by
     simpa [one_div] using hasDerivAt_inv hT.ne'
   have hcomp : HasDerivAt (fun T : ℝ => Real.log (F.zB (1 / T)))
@@ -56,16 +81,6 @@ theorem hasDerivAt_FB {T : ℝ} (hT : 0 < T) :
   field_simp
   ring
 
-/-- `F_B` is differentiable at every `T > 0`. -/
-theorem differentiableAt_FB {T : ℝ} (hT : 0 < T) : DifferentiableAt ℝ F.FB T :=
-  (F.hasDerivAt_FB hT).differentiableAt
-
-/-- Eq. (8): `s_B(T) = -F_B'(T) = (1 - β∂_β) log z_B(β)` at `β = 1/T`. -/
-theorem sB_eq {T : ℝ} (hT : 0 < T) :
-    F.sB T = Real.log (F.zB (1 / T))
-      - (1 / T) * deriv (fun β => Real.log (F.zB β)) (1 / T) := by
-  rw [sB, (F.hasDerivAt_FB hT).deriv, neg_neg]
-
 /-- `log Z(L, β) = πcL/(6β) + 2 log ‖e^{-πLD/β}|B_β⟩‖` (the logarithm of Eq. (6)). -/
 theorem log_Zstrip {L β : ℝ} (hL : 0 < L) (hβ : 0 < β) :
     Real.log (F.Zstrip L β)
@@ -75,7 +90,7 @@ theorem log_Zstrip {L β : ℝ} (hL : 0 < L) (hβ : 0 < β) :
     Real.log_pow]
   norm_num
 
-/-- The equality in Eq. (10), before dividing by `T`:
+/-- The equality in Eq. (10), before dividing by `T` (it is Eq. (7) in logarithmic form):
 `½ F_BB(L,T) - F_B(T) = T [log a₀(u) - πcu/12]` with `u = LT`, `β = 1/T`. -/
 theorem half_FBB_sub_FB {L T : ℝ} (hL : 0 < L) (hT : 0 < T) :
     F.FBB L T / 2 - F.FB T
@@ -83,7 +98,7 @@ theorem half_FBB_sub_FB {L T : ℝ} (hL : 0 < L) (hT : 0 < T) :
   have hβ : 0 < 1 / T := one_div_pos.2 hT
   have hu : 0 < L * T := mul_pos hL hT
   have hLT : L / (1 / T) = L * T := by field_simp
-  have h1 := F.log_Zstrip hL hβ
+  have h1 := log_Zstrip F hL hβ
   rw [hLT] at h1
   have h2 : Real.log (F.a0 (1 / T) (L * T))
       = Real.log (F.zB (1 / T)) - Real.log ‖F.ψt (1 / T) (L * T)‖ := by
@@ -97,15 +112,29 @@ theorem half_FBB_sub_FB {L T : ℝ} (hL : 0 < L) (hT : 0 < T) :
 theorem log_a0_nonpos {β u : ℝ} (hβ : 0 < β) (hu : 0 < u) : Real.log (F.a0 β u) ≤ 0 :=
   Real.log_nonpos (F.a0_pos hβ hu).le (F.a0_le_one hβ hu)
 
+end MainBound
+
+/-! ### Eqs. (8)–(10) and the first line of Eq. (3) -/
+
+/-- `F_B` is differentiable at every `T > 0`. -/
+theorem differentiableAt_FB {T : ℝ} (hT : 0 < T) : DifferentiableAt ℝ F.FB T :=
+  (MainBound.hasDerivAt_FB F hT).differentiableAt
+
+/-- Eq. (8): `s_B(T) = -F_B'(T) = (1 - β∂_β) log z_B(β)` at `β = 1/T`. -/
+theorem sB_eq {T : ℝ} (hT : 0 < T) :
+    F.sB T = Real.log (F.zB (1 / T))
+      - (1 / T) * deriv (fun β => Real.log (F.zB β)) (1 / T) := by
+  rw [sB, (MainBound.hasDerivAt_FB F hT).deriv, neg_neg]
+
 /-- The closed-channel vacuum bounds `F_B` below by half the strip free energy:
 `½ F_BB(L,T) ≤ F_B(T) - πcLT²/12 ≤ F_B(T)`. -/
 theorem half_FBB_le_FB {L T : ℝ} (hL : 0 < L) (hT : 0 < T) :
     F.FBB L T / 2 ≤ F.FB T - π * 𝒞.c * L * T ^ 2 / 12 ∧ F.FBB L T / 2 ≤ F.FB T := by
   have hβ : 0 < 1 / T := one_div_pos.2 hT
   have hu : 0 < L * T := mul_pos hL hT
-  have h1 := F.half_FBB_sub_FB hL hT
+  have h1 := MainBound.half_FBB_sub_FB F hL hT
   have h2 : T * Real.log (F.a0 (1 / T) (L * T)) ≤ 0 :=
-    mul_nonpos_of_nonneg_of_nonpos hT.le (F.log_a0_nonpos hβ hu)
+    mul_nonpos_of_nonneg_of_nonpos hT.le (MainBound.log_a0_nonpos F hβ hu)
   have h3 : 0 ≤ π * 𝒞.c * L * T ^ 2 / 12 := by
     have := 𝒞.c_nonneg
     positivity
@@ -140,7 +169,7 @@ theorem eq10 {L T : ℝ} (hL : 0 < L) (hT : 0 < T) :
   refine ⟨?_, ?_⟩
   · exact entropy_ge_of_tangent_bracket F.FB (F.FBB L) F.g_theorem (F.FBB_antitoneOn hL)
       (fun _ hT' => (F.half_FBB_le_FB hL hT').2) hT (F.differentiableAt_FB hT)
-  · rw [F.half_FBB_sub_FB hL hT, mul_div_cancel_left₀ _ hT.ne']
+  · rw [MainBound.half_FBB_sub_FB F hL hT, mul_div_cancel_left₀ _ hT.ne']
 
 /-- **Eq. (3), first line.**  At every temperature the boundary entropy obeys
 `s_B(T) ≥ -I⁽³⁾(1/2) - c`. -/
