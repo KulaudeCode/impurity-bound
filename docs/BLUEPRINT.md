@@ -360,7 +360,7 @@ theorem integral_pressure_weight : ∫ v in (2/3 : ℝ)..1, (1 + 1 / (4 * v ^ 2)
 ```
 Numerical hints: `Real.pi_gt_d6`, `Real.pi_lt_d6`, `Real.exp_one_gt_d9`, `Real.exp_one_lt_d9`,
 `Real.exp_bound`, `Real.sqrt_lt_sqrt`, `Real.lt_sqrt`, `nlinarith`.  Approximate values:
-`√3 ≈ 1.7320508`, `C ≈ 21.3923`, `a ≈ 0.0232445`, `d ≈ 0.0777766`, `q ≈ 2.849654`,
+`√3 ≈ 1.7320508`, `C ≈ 21.3923`, `a ≈ 0.0232441`, `d ≈ 0.0777764`, `q ≈ 2.849654`,
 `cosh ℓ ≈ 7.2108`, `ℓ ≈ 2.6639 < 8/3`, `cosh(8/3) ≈ 7.2307`, `λ ≈ 1.104 < 10/9`.
 The margin `cosh ℓ < 7.22 < cosh(8/3)` is tight: plan rational enclosures carefully.
 
