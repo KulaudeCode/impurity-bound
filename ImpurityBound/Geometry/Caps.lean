@@ -565,6 +565,16 @@ theorem three_round_disks_in_caps (k : Fin 3) {t : ℂ} (ht : ‖t - ω ^ (k : �
     rw [mul_pow, div_pow, hu3, div_one, mul_pow]
   rwa [e] at this
 
+/-- `three_round_disks_in_caps` for `k = 1`: the disk `|t - ω| < s_*`. -/
+theorem round_disk_omega_in_cap {t : ℂ} (ht : ‖t - ω‖ < sStar) :
+    ‖((capCenter : ℂ) * t) ^ 3 - (√2 : ℝ)‖ < 1 :=
+  three_round_disks_in_caps 1 (t := t) (by simpa using ht)
+
+/-- `three_round_disks_in_caps` for `k = 2`: the disk `|t - ω²| < s_*`. -/
+theorem round_disk_omega_sq_in_cap {t : ℂ} (ht : ‖t - ω ^ 2‖ < sStar) :
+    ‖((capCenter : ℂ) * t) ^ 3 - (√2 : ℝ)‖ < 1 :=
+  three_round_disks_in_caps 2 (t := t) (by simpa using ht)
+
 /-- The three round disks `|t - ω^k| < s_*` are pairwise disjoint (their centres are at mutual
 distance `√3` and `s_* < √3/2`). -/
 theorem three_round_disks_disjoint {j k : Fin 3} (hjk : j ≠ k) :
