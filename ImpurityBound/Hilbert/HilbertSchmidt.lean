@@ -58,9 +58,11 @@ Every deduction that the paper makes from these inputs is proved here.
 * `hilbertSchmidt_le_of_tendsto` (`hilbertSchmidt_le_of_tendsto_atTop` for sequences) : lower
   semicontinuity, "Summing their squared moduli first over any finite set of states proves
   `‖P‖_HS ≤ ‖W‖`".
-* `existsUnique_amplitude_of_summable` : "Finiteness of `‖P‖_HS` extends the form from
-  finite-energy insertions to all bulk states by continuity": a square-summable array of matrix
-  elements is the array of matrix elements of a unique bounded bilinear map.
+* `existsUnique_amplitude_of_summable`, `reflection_positivity_of_finite_energy` : "Finiteness of
+  `‖P‖_HS` extends the form from finite-energy insertions to all bulk states by continuity": a
+  square-summable array of matrix elements is the array of matrix elements of a unique bounded
+  bilinear map `P`, and positivity of `⟨ψ|P(Θv, v)⟩` on finite-energy states `v` extends to all
+  states.
 * `hilbertSchmidt_le_of_sewing_iteration`, `trilinear_le_of_sewing_iteration`,
   `trilinear_le_exp_of_sewing_iteration`, `exists_amplitude_of_sewing_iteration` : the previous
   items combined — the whole functional content of the second paragraph of Sec. S3: Eq. (14) and
@@ -695,6 +697,7 @@ noncomputable def unitAmplitude (c₁ : ι₁ → H₁) (c₂ : ι₂ → H₂) 
   (innerSL ℂ (c₂ q.2.1)).smulRight ((innerSL ℂ (c₃ q.2.2)).smulRight (c₁ q.1))
 
 omit [CompleteSpace H₁] [CompleteSpace H₂] [CompleteSpace H₃] in
+/-- The elementary amplitude evaluated on a pair of vectors. -/
 theorem unitAmplitude_apply (c₁ : ι₁ → H₁) (c₂ : ι₂ → H₂) (c₃ : ι₃ → H₃)
     (q : ι₁ × ι₂ × ι₃) (v : H₂) (w : H₃) :
     unitAmplitude c₁ c₂ c₃ q v w = (⟪c₂ q.2.1, v⟫_ℂ * ⟪c₃ q.2.2, w⟫_ℂ) • c₁ q.1 := by
@@ -821,6 +824,30 @@ theorem existsUnique_amplitude_of_summable (b₁ : HilbertBasis ι₁ ℂ H₁)
     exact h3.unique (hasSum_ite_eq (i, j, k) (p (i, j, k)))
   exact ⟨_, hex, fun Q hQ => amplitude_ext_basis b₁ b₂ b₃ Q _ fun i j k => by
     rw [hQ, hex]⟩
+
+omit [CompleteSpace H₁] [CompleteSpace H₂] [CompleteSpace H₃] in
+/-- **Positivity extends by continuity** (Sec. S3: "Thus `(v, w) ↦ ⟨ψ_u|P(Θv, w)⟩` is positive
+semidefinite. … Finiteness of `‖P‖_HS` extends the form from finite-energy insertions to all bulk
+states by continuity").  If `P` is a bounded bilinear map, `Θ` an antiunitary reflection, and
+`⟨ψ|P(Θv, v)⟩` is a nonnegative real for all finite-energy `v` (finite linear combinations of
+vectors of a Hilbert basis), then it is a nonnegative real for all `v`. -/
+theorem reflection_positivity_of_finite_energy (b₃ : HilbertBasis ι₃ ℂ H₃)
+    (P : H₂ →L[ℂ] H₃ →L[ℂ] H₁) (Θ : H₃ →ₗᵢ⋆[ℂ] H₂) (ψ : H₁)
+    (hfin : ∀ v ∈ Submodule.span ℂ (Set.range b₃),
+      0 ≤ (⟪ψ, P (Θ v) v⟫_ℂ).re ∧ (⟪ψ, P (Θ v) v⟫_ℂ).im = 0) (v : H₃) :
+    0 ≤ (⟪ψ, P (Θ v) v⟫_ℂ).re ∧ (⟪ψ, P (Θ v) v⟫_ℂ).im = 0 := by
+  have hcont : Continuous fun v : H₃ => ⟪ψ, P (Θ v) v⟫_ℂ := by
+    have h1 : Continuous fun v : H₃ => P (Θ v) v :=
+      P.continuous₂.comp (Θ.continuous.prodMk continuous_id)
+    exact continuous_const.inner h1
+  have hclosed : IsClosed {v : H₃ | 0 ≤ (⟪ψ, P (Θ v) v⟫_ℂ).re ∧ (⟪ψ, P (Θ v) v⟫_ℂ).im = 0} := by
+    have hC : IsClosed {z : ℂ | 0 ≤ z.re ∧ z.im = 0} :=
+      (isClosed_le continuous_const Complex.continuous_re).inter
+        (isClosed_eq Complex.continuous_im continuous_const)
+    exact hC.preimage hcont
+  have hdense : Dense (Submodule.span ℂ (Set.range b₃) : Set H₃) :=
+    Submodule.dense_iff_topologicalClosure_eq_top.mpr b₃.dense_span
+  exact closure_minimal (fun v hv => hfin v hv) hclosed (hdense v)
 
 /-! ### Eq. (14): the functional content of the second paragraph of Sec. S3 -/
 

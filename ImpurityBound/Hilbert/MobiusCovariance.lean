@@ -46,6 +46,22 @@ holomorphic and the antiholomorphic sector (`mobiusLam_conj`, `adjoint_action_L0
 immaterial whether `U` or `U†` is said to implement `m`, and `D = L₀ + L̄₀` is rescaled by a
 single `λ`.
 
+## Main statements
+
+* `adjoint_action_L0` (interface), `adjoint_action_L0_of_norm_ne_one`, `adjoint_action_L0_conj`,
+  `conj_exp_smul_L0` (the same statement for the one-parameter groups).
+* `mobiusAct`, `mobiusAct_mul`, `mobiusAct_diskAutMatrix`, `mobiusAct_dilationMatrix`,
+  `mobiusAct_diskAutMatrix_mul_dilationMatrix` (`z ↦ m(rz)`), `exp_smul_L0`,
+  `norm_mobiusAct_diskAutMatrix_lt_one`, `mobiusAct_diskAutMatrix_neg_cancel` (`m` is an
+  automorphism of the unit disk), `sl2_comm_L0_E12`, `sl2_comm_L0_E21`, `sl2_comm_E21_E12`.
+* `mobiusLam`, `one_le_mobiusLam`, `mobiusLam_conj`, `mobiusLam_neg`.
+* `expectation_eq_zero_of_weight` (interface).
+* `mobius_expectation` (interface), `mobius_expectation_real_smul`,
+  `mobius_expectation_normalized`, `mobius_expectation_of_sl2_rep`.
+* `hasSum_energy_of_diagonal`, `inner_basis_apply_of_eigenbasis`,
+  `hasSum_energy_symm_of_expectation`, `mobius_energy_hasSum`,
+  `mobius_energy_hasSum_of_sl2_rep`.
+
 ## Trust boundary
 
 The operators `L₀, L_{±1}, L̄₀, L̄_{±1}` are unbounded.  As in the paper ("the strip state has
@@ -91,7 +107,7 @@ theorem one_le_mobiusLam {z₀ : ℂ} (hz : ‖z₀‖ < 1) : 1 ≤ mobiusLam z�
   nlinarith [sq_nonneg ‖z₀‖]
 
 /-- `1 - |z₀|² ≠ 0` (as a complex number) when `|z₀| ≠ 1`. -/
-theorem one_sub_norm_sq_ne_zero {z₀ : ℂ} (hz : ‖z₀‖ ≠ 1) : (1 : ℂ) - (‖z₀‖ : ℂ) ^ 2 ≠ 0 := by
+theorem diskAut_one_sub_norm_sq_ne_zero {z₀ : ℂ} (hz : ‖z₀‖ ≠ 1) : (1 : ℂ) - (‖z₀‖ : ℂ) ^ 2 ≠ 0 := by
   have h1 : (1 : ℝ) - ‖z₀‖ ^ 2 ≠ 0 := by
     intro h
     have h2 : ‖z₀‖ ^ 2 = 1 ^ 2 := by linarith
@@ -197,7 +213,7 @@ theorem inv_diskAutMatrix (z₀ : ℂ) :
 theorem isUnit_diskAutMatrix {z₀ : ℂ} (hz : ‖z₀‖ ≠ 1) :
     IsUnit (!![1, z₀; conj z₀, 1] : Matrix (Fin 2) (Fin 2) ℂ) := by
   rw [Matrix.isUnit_iff_isUnit_det, det_diskAutMatrix, isUnit_iff_ne_zero]
-  exact one_sub_norm_sq_ne_zero hz
+  exact diskAut_one_sub_norm_sq_ne_zero hz
 
 /-- `m_{-z₀}` inverts `m_{z₀}` on the closed unit disk; together with
 `norm_mobiusAct_diskAutMatrix_lt_one` this shows that `m` is a bijection of the open unit disk
@@ -222,7 +238,7 @@ theorem mobiusAct_diskAutMatrix_neg_cancel {z₀ z : ℂ} (hz₀ : ‖z₀‖ < 
     ext i j
     fin_cases i <;> fin_cases j <;>
       simp [Matrix.mul_apply, Fin.sum_univ_two, h3] <;> ring
-  rw [← mobiusAct_mul _ _ _ hden, hprod, mobiusAct_smul (one_sub_norm_sq_ne_zero hz₀.ne),
+  rw [← mobiusAct_mul _ _ _ hden, hprod, mobiusAct_smul (diskAut_one_sub_norm_sq_ne_zero hz₀.ne),
     mobiusAct_one]
 
 /-- The matrix `!![e^{t/2}, 0; 0, e^{-t/2}]` acts as the dilation `z ↦ e^t z`. -/
@@ -296,7 +312,7 @@ theorem adjoint_action_L0_of_norm_ne_one (z₀ : ℂ) (hz : ‖z₀‖ ≠ 1) :
         + (-z₀ / (1 - (‖z₀‖ : ℂ) ^ 2)) • (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℂ)
         + (conj z₀ / (1 - (‖z₀‖ : ℂ) ^ 2)) • (!![0, 0; 1, 0] : Matrix (Fin 2) (Fin 2) ℂ) := by
   have h3 : (‖z₀‖ : ℂ) ^ 2 = z₀ * conj z₀ := (Complex.mul_conj' z₀).symm
-  have h2 : (1 : ℂ) - z₀ * conj z₀ ≠ 0 := by rw [← h3]; exact one_sub_norm_sq_ne_zero hz
+  have h2 : (1 : ℂ) - z₀ * conj z₀ ≠ 0 := by rw [← h3]; exact diskAut_one_sub_norm_sq_ne_zero hz
   rw [inv_diskAutMatrix, mobiusLam]
   ext i j
   fin_cases i <;> fin_cases j <;>
