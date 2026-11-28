@@ -37,8 +37,14 @@ means at the level of the generators).
 Finally, `mobius_energy_hasSum` and `mobius_energy_hasSum_of_sl2_rep` restate the conclusion as
 a statement about the spectral sums `∑ᵢ Δᵢ |⟨bᵢ|φ⟩|²` in a Hilbert basis of eigenvectors of `D`.
 This is literally the form of the hypothesis `BoundaryFlow.mobius` (physical input P7 of the
-blueprint) in `ImpurityBound/Core/Setup.lean`; thus that hypothesis is *derived* here from the
-more primitive facts listed below.
+blueprint) in `ImpurityBound/Core/Setup.lean`.  That file does not import this one: the present
+file is the justification of the hypothesis, reducing it to the more primitive
+representation-theoretic facts listed under "Trust boundary" below.
+
+Both orientations of the automorphism give the same factor (`mobiusLam_neg`), as do the
+holomorphic and the antiholomorphic sector (`mobiusLam_conj`, `adjoint_action_L0_conj`), so it is
+immaterial whether `U` or `U†` is said to implement `m`, and `D = L₀ + L̄₀` is rescaled by a
+single `λ`.
 
 ## Trust boundary
 
@@ -68,6 +74,8 @@ section Matrices
 /-- The factor `λ = (1 + |z₀|²)/(1 - |z₀|²)` of Eq. (S2). -/
 noncomputable def mobiusLam (z₀ : ℂ) : ℝ := (1 + ‖z₀‖ ^ 2) / (1 - ‖z₀‖ ^ 2)
 
+theorem mobiusLam_def (z₀ : ℂ) : mobiusLam z₀ = (1 + ‖z₀‖ ^ 2) / (1 - ‖z₀‖ ^ 2) := rfl
+
 @[simp] theorem mobiusLam_zero : mobiusLam 0 = 1 := by simp [mobiusLam]
 
 @[simp] theorem mobiusLam_conj (z₀ : ℂ) : mobiusLam (conj z₀) = mobiusLam z₀ := by
@@ -81,6 +89,14 @@ theorem one_le_mobiusLam {z₀ : ℂ} (hz : ‖z₀‖ < 1) : 1 ≤ mobiusLam z�
   have h : 0 < 1 - ‖z₀‖ ^ 2 := by nlinarith [norm_nonneg z₀]
   rw [mobiusLam, le_div_iff₀ h]
   nlinarith [sq_nonneg ‖z₀‖]
+
+/-- `1 - |z₀|² ≠ 0` (as a complex number) when `|z₀| ≠ 1`. -/
+theorem one_sub_norm_sq_ne_zero {z₀ : ℂ} (hz : ‖z₀‖ ≠ 1) : (1 : ℂ) - (‖z₀‖ : ℂ) ^ 2 ≠ 0 := by
+  have h1 : (1 : ℝ) - ‖z₀‖ ^ 2 ≠ 0 := by
+    intro h
+    have h2 : ‖z₀‖ ^ 2 = 1 ^ 2 := by linarith
+    exact hz ((pow_left_inj₀ (norm_nonneg _) zero_le_one two_ne_zero).mp h2)
+  exact_mod_cast h1
 
 /-- The Möbius (fractional linear) action of a `2 × 2` complex matrix on a complex number,
 `!![a, b; c, d] · z = (a z + b)/(c z + d)` (junk value `0` at the pole). -/
@@ -181,11 +197,7 @@ theorem inv_diskAutMatrix (z₀ : ℂ) :
 theorem isUnit_diskAutMatrix {z₀ : ℂ} (hz : ‖z₀‖ ≠ 1) :
     IsUnit (!![1, z₀; conj z₀, 1] : Matrix (Fin 2) (Fin 2) ℂ) := by
   rw [Matrix.isUnit_iff_isUnit_det, det_diskAutMatrix, isUnit_iff_ne_zero]
-  have h1 : (1 : ℝ) - ‖z₀‖ ^ 2 ≠ 0 := by
-    intro h
-    have h2 : ‖z₀‖ ^ 2 = 1 ^ 2 := by linarith
-    exact hz ((pow_left_inj₀ (norm_nonneg _) zero_le_one two_ne_zero).mp h2)
-  exact_mod_cast h1
+  exact one_sub_norm_sq_ne_zero hz
 
 /-- `m_{-z₀}` inverts `m_{z₀}` on the closed unit disk; together with
 `norm_mobiusAct_diskAutMatrix_lt_one` this shows that `m` is a bijection of the open unit disk
@@ -210,10 +222,8 @@ theorem mobiusAct_diskAutMatrix_neg_cancel {z₀ z : ℂ} (hz₀ : ‖z₀‖ < 
     ext i j
     fin_cases i <;> fin_cases j <;>
       simp [Matrix.mul_apply, Fin.sum_univ_two, h3] <;> ring
-  have hne : (1 : ℂ) - (‖z₀‖ : ℂ) ^ 2 ≠ 0 := by
-    have h1 : (1 : ℝ) - ‖z₀‖ ^ 2 ≠ 0 := by nlinarith [norm_nonneg z₀]
-    exact_mod_cast h1
-  rw [← mobiusAct_mul _ _ _ hden, hprod, mobiusAct_smul hne, mobiusAct_one]
+  rw [← mobiusAct_mul _ _ _ hden, hprod, mobiusAct_smul (one_sub_norm_sq_ne_zero hz₀.ne),
+    mobiusAct_one]
 
 /-- The matrix `!![e^{t/2}, 0; 0, e^{-t/2}]` acts as the dilation `z ↦ e^t z`. -/
 theorem mobiusAct_dilationMatrix (t z : ℂ) :
@@ -285,12 +295,8 @@ theorem adjoint_action_L0_of_norm_ne_one (z₀ : ℂ) (hz : ‖z₀‖ ≠ 1) :
       = (mobiusLam z₀ : ℂ) • (!![1/2, 0; 0, -1/2] : Matrix (Fin 2) (Fin 2) ℂ)
         + (-z₀ / (1 - (‖z₀‖ : ℂ) ^ 2)) • (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℂ)
         + (conj z₀ / (1 - (‖z₀‖ : ℂ) ^ 2)) • (!![0, 0; 1, 0] : Matrix (Fin 2) (Fin 2) ℂ) := by
-  have h1 : (1 : ℝ) - ‖z₀‖ ^ 2 ≠ 0 := by
-    intro h
-    have h2 : ‖z₀‖ ^ 2 = 1 ^ 2 := by linarith
-    exact hz ((pow_left_inj₀ (norm_nonneg _) zero_le_one two_ne_zero).mp h2)
   have h3 : (‖z₀‖ : ℂ) ^ 2 = z₀ * conj z₀ := (Complex.mul_conj' z₀).symm
-  have h2 : (1 : ℂ) - z₀ * conj z₀ ≠ 0 := by rw [← h3]; exact_mod_cast h1
+  have h2 : (1 : ℂ) - z₀ * conj z₀ ≠ 0 := by rw [← h3]; exact one_sub_norm_sq_ne_zero hz
   rw [inv_diskAutMatrix, mobiusLam]
   ext i j
   fin_cases i <;> fin_cases j <;>
@@ -360,7 +366,7 @@ theorem expectation_eq_zero_of_weight (J A : V →ₗ[ℂ] V) (hJ : J.IsSymmetri
   exact (mul_eq_zero.mp h2).resolve_left hκ
 
 /-- The commutator with a difference is the difference of the commutators. -/
-theorem sub_comp_sub_comp_sub (J J' A : V →ₗ[ℂ] V) :
+theorem linearMap_commutator_sub (J J' A : V →ₗ[ℂ] V) :
     (J - J') ∘ₗ A - A ∘ₗ (J - J') = (J ∘ₗ A - A ∘ₗ J) - (J' ∘ₗ A - A ∘ₗ J') := by
   rw [LinearMap.sub_comp, LinearMap.comp_sub]; abel
 
@@ -390,16 +396,16 @@ theorem mobius_expectation (L0 L1 Lm1 Lb0 Lb1 Lbm1 : V →ₗ[ℂ] V)
   have hJψ : (L0 - Lb0) ψ = 0 := by simp [hψ]
   have e1 : ⟪ψ, L1 ψ⟫_ℂ = 0 := by
     refine expectation_eq_zero_of_weight (L0 - Lb0) L1 hJ (κ := -1) (by norm_num) ?_ hJψ
-    rw [sub_comp_sub_comp_sub, h1, cb1, sub_self, sub_zero, neg_one_smul]
+    rw [linearMap_commutator_sub, h1, cb1, sub_self, sub_zero, neg_one_smul]
   have e2 : ⟪ψ, Lm1 ψ⟫_ℂ = 0 := by
     refine expectation_eq_zero_of_weight (L0 - Lb0) Lm1 hJ (κ := 1) one_ne_zero ?_ hJψ
-    rw [sub_comp_sub_comp_sub, hm1, cbm1, sub_self, sub_zero, one_smul]
+    rw [linearMap_commutator_sub, hm1, cbm1, sub_self, sub_zero, one_smul]
   have e3 : ⟪ψ, Lb1 ψ⟫_ℂ = 0 := by
     refine expectation_eq_zero_of_weight (L0 - Lb0) Lb1 hJ (κ := 1) one_ne_zero ?_ hJψ
-    rw [sub_comp_sub_comp_sub, hb1, c1, sub_self, zero_sub, neg_neg, one_smul]
+    rw [linearMap_commutator_sub, hb1, c1, sub_self, zero_sub, neg_neg, one_smul]
   have e4 : ⟪ψ, Lbm1 ψ⟫_ℂ = 0 := by
     refine expectation_eq_zero_of_weight (L0 - Lb0) Lbm1 hJ (κ := -1) (by norm_num) ?_ hJψ
-    rw [sub_comp_sub_comp_sub, hbm1, cm1, sub_self, zero_sub, neg_one_smul]
+    rw [linearMap_commutator_sub, hbm1, cm1, sub_self, zero_sub, neg_one_smul]
   rw [U.symm.inner_map_eq_flip, LinearIsometryEquiv.symm_symm, hU]
   simp only [inner_add_right, inner_smul_right, e1, e2, e3, e4, mul_zero, add_zero]
 
@@ -507,6 +513,17 @@ theorem hasSum_energy_re_of_diagonal (b : HilbertBasis ι ℂ H) (Δ : ι → �
   exact h3
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+
+/-- The diagonality hypothesis `hD` of the theorems below holds as soon as the basis vectors lie
+in the domain (`b i = j (e i)`) and are eigenvectors, `D (e i) = Δ i • e i`, of the symmetric
+operator `D` on the domain `V` (`j : V → H` is the isometric inclusion). -/
+theorem inner_basis_apply_of_eigenbasis (b : HilbertBasis ι ℂ H) (Δ : ι → ℝ)
+    (j : V →ₗᵢ[ℂ] H) (D : V →ₗ[ℂ] V) (hDsymm : D.IsSymmetric)
+    (e : ι → V) (he : ∀ i, j (e i) = b i) (hDe : ∀ i, D (e i) = (Δ i : ℂ) • e i)
+    (x : V) (i : ι) :
+    ⟪b i, j (D x)⟫_ℂ = Δ i * ⟪b i, j x⟫_ℂ := by
+  rw [← he i, j.inner_map_map, j.inner_map_map, ← hDsymm (e i) x, hDe i, inner_smul_left,
+    Complex.conj_ofReal]
 
 /-- From an identity between expectation values on the domain `V` to the spectral sums in the
 Hilbert space `H`.  `j : V → H` is the isometric inclusion of the domain, `D` is a linear
