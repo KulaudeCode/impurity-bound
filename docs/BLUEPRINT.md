@@ -679,3 +679,113 @@ State a summary theorem `geometry_summary` bundling these facts.
 ### Root
 `ImpurityBound.lean` imports everything; `scripts/AxiomAudit.lean` checks the axioms of every
 declaration of the library.
+
+## 4. Post-audit extensions
+
+### X1 `ImpurityBound/Model/FreeBoson/Modular.lean` — an exact open/closed duality with `c = 1`
+Imports Mathlib only.  `namespace ImpurityBound.Model.FreeBoson`.  Goal: a partition function that
+is simultaneously a discrete open-channel sum and `e^{πcL/(6β)}` times a discrete closed-channel
+sum with `c = 1` (the free boson `θ₃/η`), in real variables:
+```lean
+/-- Oscillator states: a countable type with a level, whose generating function is
+`∑ q^{level} = ∏_{n ≥ 1} (1 - q^n)⁻¹` (e.g. `Σ n, Nat.Partition n`, or finitely supported
+occupation numbers — your choice). -/
+def Osc : Type
+def Osc.level : Osc → ℕ
+def Osc.vac : Osc
+theorem Osc.level_eq_zero_iff (o : Osc) : o.level = 0 ↔ o = Osc.vac      -- unique vacuum
+/-- States: a momentum `m : ℤ` and an oscillator state. -/
+abbrev St : Type := ℤ × Osc
+/-- Open-channel energies in units of `1/L`: `π (m²/2 + level - 1/24)`. -/
+noncomputable def openEnergy (s : St) : ℝ := π * ((s.1 : ℝ) ^ 2 / 2 + s.2.level - 1 / 24)
+/-- Closed-channel scaling dimensions `m² + 2 level`. -/
+noncomputable def closedDim (s : St) : ℝ := (s.1 : ℝ) ^ 2 + 2 * s.2.level
+theorem neg_pi_div_le_openEnergy (s : St) : -(π / 24) ≤ openEnergy s
+theorem closedDim_nonneg (s : St) : 0 ≤ closedDim s
+theorem closedDim_eq_zero_iff (s : St) : closedDim s = 0 ↔ s = (0, Osc.vac)
+theorem one_le_closedDim (s : St) (hs : s ≠ (0, Osc.vac)) : 1 ≤ closedDim s
+theorem summable_open {t : ℝ} (ht : 0 < t) : Summable (fun s : St => Real.exp (-(t * openEnergy s)))
+theorem summable_closed {t : ℝ} (ht : 0 < t) : Summable (fun s : St => Real.exp (-(t * closedDim s)))
+/-- Open/closed duality with `c = 1`:
+`∑ₛ e^{-ε(s)/x} = e^{πx/6} ∑ₛ e^{-2πx Δ(s)}` for `x = L/β > 0`. -/
+theorem open_closed_duality {x : ℝ} (hx : 0 < x) :
+    ∑' s : St, Real.exp (-(openEnergy s / x))
+      = Real.exp (π * x / 6) * ∑' s : St, Real.exp (-(2 * π * x * closedDim s))
+```
+Derivation: with `τ = i/(2x)` (`q = e^{2πiτ} = e^{-π/x}`), the left side is `θ₃(τ)/η(τ)`
+(`θ₃(τ) = ∑ₘ e^{iπm²τ}`, `η(τ) = q^{1/24} ∏(1 - qⁿ)`), and
+`θ₃(τ)/η(τ) = θ₃(-1/τ)/η(-1/τ)` by the two S-transformations (Mathlib: `jacobiTheta_S_smul` or
+`Real.tsum_exp_neg_mul_int_sq`; `ModularForm.eta`, `eta_comp_eq_csqrt_I_inv` in
+`Mathlib/NumberTheory/ModularForms/Discriminant.lean`).  The analytic generating function
+`∑ₒ q^{level o} = ∏ₙ (1 - qⁿ)⁻¹` for `0 ≤ q < 1` must be proved (Mathlib has the formal power
+series version `Nat.Partition.hasProd_genFun`; a direct proof via finite truncations and
+monotone convergence is also fine).
+
+### X2 `ImpurityBound/Model/FreeBoson/Hilbert.lean` — Hilbert-space constructions for the model
+Imports Mathlib and `ImpurityBound.Hilbert.Diagonal`.  Generic in an index type `S` with a
+distinguished vacuum `s₀ : S` and dimensions `d : S → ℝ` (`d s₀ = 0`).
+* Index type `S × Bool` (each boundary-state label `s` gets a partner `(s, true)`), dimensions
+  `dimPair (s, false) = d s`, `dimPair (s, true) = (2λ - 1) d s` for `s ≠ s₀` and `= 1` for
+  `s = s₀` (`λ ≥ 1` a parameter).
+* `H = lp (fun _ : S × Bool => ℂ) 2` with its standard Hilbert basis `stdBasis`.
+* `conjOp : H →ₗᵢ⋆[ℂ] H`, pointwise complex conjugation: antilinear isometry, involutive, fixes
+  every basis vector.
+* `rot : H ≃ₗᵢ[ℂ] H`, the rotation by 45° in each plane spanned by `(s,false), (s,true)`,
+  `s ≠ s₀`, and the identity on the `s₀` plane.  Properties: `rot` fixes the vacuum
+  `stdBasis (s₀,false)`; `rot` and `rot.symm` commute with `conjOp`; and the *energy law*:
+  for `x` with `x (s, true) = 0` for all `s` and finite energy,
+  `HasSum (fun i => dimPair i * ‖⟪stdBasis i, rot.symm x⟫‖²) (λ * ∑' i, dimPair i * ‖⟪stdBasis i, x⟫‖²)`.
+* A generic "amplitude" in any complex Hilbert space `H` with unit vector `Ω`, antilinear
+  isometric involution `Θ` (`Θ Ω = Ω`) and bounded operator `A` (`A Ω = Ω`, `‖A x‖ ≤ ‖x‖`):
+  `fakeP v w = ⟪Ω,v⟫ • A w + ⟪Ω,w⟫ • A v - (⟪Ω,v⟫ * ⟪Ω,w⟫) • Ω + (M * ⟪Θ v⊥, w⊥⟫) • Ω`,
+  `v⊥ = v - ⟪Ω,v⟫ • Ω`, as a bilinear map `H →ₗ[ℂ] H →ₗ[ℂ] H`, with
+  `fakeP_vac : fakeP Ω w = A w`;
+  `fakeP_bound : ‖⟪φ, fakeP v w⟫‖ ≤ (3 + M) * ‖φ‖ * ‖v‖ * ‖w‖` (`0 ≤ M`);
+  `fakeP_rp`: if `A` and its adjoint commute with `Θ`, `Θ ψ = ψ`, `⟪ψ, Ω⟫ = z > 0` and
+  `‖A† ψ‖² ≤ M z²`, then `⟪ψ, fakeP (Θ v) v⟫` is a nonnegative real for every `v`.
+  (Computation: with `a = ⟪Ω,v⟫`, the value is `|a|² z + 2 Re(conj a ⟪(A†ψ)⊥, v⊥⟫) + M z ‖v⊥‖²`.)
+
+### X3 `ImpurityBound/Model/FreeBoson.lean` — a model of all hypotheses with `c = 1`
+Imports X1, X2, `Core/LowTemperature`, `Analysis/DirichletTestFunctions`.  Construct
+```lean
+noncomputable def freeBosonBulk : BulkCFT          -- c = 1, ι = St × Bool, gap = 1
+noncomputable def freeBosonFlow : BoundaryFlow freeBosonBulk
+noncomputable def freeBosonTwist : TwistData freeBosonBulk
+theorem freeBosonBulk_c : freeBosonBulk.c = 1
+theorem exists_model_c_one : ∃ 𝒞 : BulkCFT, 𝒞.c = 1 ∧ Nonempty (BoundaryFlow 𝒞) ∧ Nonempty (TwistData 𝒞)
+theorem meanD_freeBoson_pos : 0 < freeBosonFlow.meanD β u       -- the closed-channel state has excited components
+```
+Data: `Δ = dimPair` with `d = closedDim`, `λ = Geometry.lamStar`; `Θ = conjOp`; `U = rot`;
+`A = expNegD (π/3) ∘ U ∘ expNegD ellStar`; `P = fakeP Ω Θ A M` with `M = ‖ψt (1/3)‖²`,
+`I3 = log (3 + M)`; `ψt β u = ∑ₛ e^{-πu closedDim s} • stdBasis (s,false)` (independent of `β`: a
+conformal boundary, `z_B = 1`); `κ L = St`, `E L s = openEnergy s / L`; `open_closed` from X1 at
+`x = L/β`; `qei` with `τ₊ = τ₋ = p/2`, using `p = ⟨openEnergy⟩/L² ≥ -π/(24L²)` and M06's
+`qei_of_lower_bound`; `rp` from `fakeP_rp` (`‖A†ψ_u‖ ≤ ‖ψ_{u+1/3}‖ ≤ ‖ψ_{1/3}‖`); `mobius` from the
+energy law of `rot`; `g_theorem` trivial (`F_B = 0`); `TwistData` with
+`I3fun x = I3 + (2/9) log (2x)` (a single positive power).  The module docstring must say
+clearly that this is a *mathematical inhabitant* proving joint satisfiability of the hypotheses
+with `c = 1` and a non-degenerate closed-channel state: the partition function is that of the
+free boson, but `P`, `U`, `Θ` are constructed for the purpose and are not claimed to be the
+sewing amplitude and Möbius unitary of the actual CFT.
+
+### T1 `ImpurityBound/Core/Complements.lean` — complements found by the final audit
+Imports `Core/LowTemperature`.  Port and polish the auditors' scratch proofs
+(`…/scratchpad/audit-headline/Check3.lean`, `…/scratchpad/audit-trust/Probe2.lean`):
+* `BoundaryFlow.rp_jensen_general`, `BoundaryFlow.eq16_general`: Eqs. (15)–(16) for every
+  aspect ratio `u > 0` (the development had only `u = 2/3`), and the resulting uniform bound
+  "at any fixed `u` … this already excludes an infinite entropy loss":
+  `sB_ge_of_aspect_ratio : -I3 - c * K(u) ≤ s_B(T)` with an explicit `K(u)`.
+* `BoundaryFlow.sB_eq_of_zB_shift`: "a constant shift of the boundary energy drops out of `s_B`";
+  `BoundaryFlow.conformal_boundary_bound_shift`: `z_B(β) = g e^{-βe}` ⟹ `g ≥ exp(-I3 - c)`.
+* `BoundaryFlow.ψt_eq_vac_of_c_eq_zero`: for `c = 0` the hypotheses force
+  `ψt β u = z_B(β) • Ω` (so a `c = 0` model is necessarily degenerate).
+
+### T2 `ImpurityBound/Model/AddImpurity.lean` — adding a decoupled impurity to any flow
+Imports `Core/LowTemperature`, `Model/Trivial` (for the Gibbs-entropy lemmas).  Port
+`…/scratchpad/audit-trust/AddImpurity.lean`: for any bulk `𝒞`, any `F : BoundaryFlow 𝒞` and a
+finite level set `ε : K → ℝ`, `addImpurity F K ε : BoundaryFlow 𝒞` (`ψt ↦ Z_imp(β) • ψt`,
+`E ↦ E + ε_j + ε_k`), with `zB_addImpurity`, `sB_addImpurity :
+(addImpurity F K ε).sB T = F.sB T + gibbsEntropy ε (1/T)`, the corresponding statement for
+`s0`, and the paper's sentence in full generality:
+`entropy_loss_unbounded_of_flow (F : BoundaryFlow 𝒞) : ∀ M, ∃ F' : BoundaryFlow 𝒞, ∃ T₀ > 0, M ≤ F'.sB T₀ - F'.s0`
+("The loss can be arbitrarily large in the same bulk theory").
