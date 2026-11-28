@@ -10,7 +10,7 @@ that the final audit of the formalization found neither proved nor disclosed.  E
 consequence of the hypotheses of `Core/Setup.lean` (through `Core/MainBound.lean`,
 `Core/LowTemperature.lean`, `Core/Complements.lean`); where the paper uses a further physical
 input (folding, additivity of `I⁽³⁾` for product vacua), it is an explicit hypothesis of the
-theorem, never an axiom.
+theorem.
 
 ## (a) The Discussion (page 5)
 
@@ -78,7 +78,7 @@ theorem, never an axiom.
   (`product_theory_bound_s0`, `product_theory_bound_two_bosons`).  The arithmetic remark on the
   scalar gap, `1/(2R²) ≤ (c-1)/12` for `R ≥ √6`, is `CompactBoson.product_theory_gap`.
 
-## (e) Finiteness of the residual entropy without the numerics of Sec. S4 (page 3)
+## (e) Finiteness of the residual entropy without the numerical estimate (S4) (page 3)
 
 > "At any fixed `u`, the pressure estimate (12) therefore bounds the exponent uniformly in `B`
 > and `T`.  Together with Eqs. (10) and (14), this already excludes an infinite entropy loss."
@@ -92,16 +92,18 @@ theorem, never an axiom.
   `tendsto_sB_of_aspect_ratio` identifies the limit with `F.s0`, and
   `entropy_loss_finite_of_aspect_ratio` is the finite entropy loss.
 
-  **Independence of Sec. S4.**  These three theorems do not depend on
+  **Independence of the estimate (S4).**  These theorems do not depend on
   `BoundaryFlow.main_bound`, `BoundaryFlow.eq17`, `BoundaryFlow.neg_log_a0_le`,
-  `BoundaryFlow.lowT_residual`, `BoundaryFlow.tendsto_sB`, `BoundaryFlow.s0_ge` or on the
-  numerical estimate `Geometry.coefficient_lt_one` of Eq. (S4).  This was checked by a walk
-  through the transitive closure of the constants used by the three proof terms (a scratch
-  script, not part of the library; as a positive control the same walk finds
-  `BoundaryFlow.main_bound` below `BoundaryFlow.s0_ge_of_aspect_ratio`, whose proof goes through
-  `BoundaryFlow.tendsto_sB`).  Of the constants of Sec. S4 only their definitions and positivity
-  (`Geometry.ellStar_pos`, `Geometry.lamStar_pos`) are used: they occur in the hypotheses
-  `BulkCFT.P_vac` and `BoundaryFlow.mobius` themselves.
+  `BoundaryFlow.lowT_residual`, `BoundaryFlow.tendsto_sB`, `BoundaryFlow.s0_ge`, nor on the
+  numerical estimate `35π/288 + 5λℓ/24 < 1` of Eq. (S4) (`Geometry.coefficient_lt`,
+  `Geometry.coefficient_lt_one`).  This was checked by a walk through the transitive closure of
+  the constants used by the proof terms (a scratch script, not part of the library; as a positive
+  control the same walk does find `BoundaryFlow.main_bound` below
+  `BoundaryFlow.s0_ge_of_aspect_ratio`, whose proof goes through `BoundaryFlow.tendsto_sB`).
+  What *is* used of `Geometry/Constants.lean`: the definitions of the constants `ℓ`, `λ` of
+  Eq. (S3), which occur in the hypotheses `BulkCFT.P_vac` and `BoundaryFlow.mobius` themselves,
+  and their positivity (`Geometry.ellStar_pos`, `Geometry.lamStar_pos`, proved there from
+  elementary enclosures of the defining expressions such as `cosh ℓ > 1`).
 -/
 
 open scoped InnerProductSpace ContDiff ComplexConjugate
@@ -562,7 +564,7 @@ theorem product_theory_bound_two_bosons {I₁ I₂ : ℝ} (hc : 𝒞.c = 2) (hI 
     {T : ℝ} (hT : 0 < T) : (-I₁ - 1) - (I₂ + 1) ≤ F.sB T :=
   (F.product_theory_bound (c₁ := 1) (c₂ := 1) (by rw [hc]; norm_num) hI hT).2
 
-/-! ### (e) The residual entropy at any fixed aspect ratio, without the numerics of Sec. S4 -/
+/-! ### (e) The residual entropy at any fixed aspect ratio, without the estimate (S4) -/
 
 /-- **The residual entropy exists and is finite, from any fixed aspect ratio.**
 
@@ -578,10 +580,11 @@ For every aspect ratio `u > 0` there are real numbers `s0 = s_B(0)` and `eB = e_
 
 Here `K(u) = aspectK u` is the explicit coefficient of `Core/Complements.lean`.  The proof is
 `residual_entropy` (`Thermo/Abstract.lean`) with `m = -I⁽³⁾(1/2) - c K(u)`, the thermal g-theorem
-and `sB_ge_of_aspect_ratio`.  It does **not** use the numerical estimate of Sec. S4: by a walk
-through the transitive closure of the constants used by the proof term (see the module
-docstring), this theorem depends neither on `BoundaryFlow.main_bound`, `BoundaryFlow.eq17`,
-`BoundaryFlow.lowT_residual`, `BoundaryFlow.tendsto_sB` nor on `Geometry.coefficient_lt_one`. -/
+and `sB_ge_of_aspect_ratio`.  It does **not** use the numerical estimate (S4): by a walk through
+the transitive closure of the constants used by the proof term (see the module docstring), this
+theorem depends neither on `BoundaryFlow.main_bound`, `BoundaryFlow.eq17`,
+`BoundaryFlow.lowT_residual`, `BoundaryFlow.tendsto_sB` nor on `Geometry.coefficient_lt_one`; of
+the constants `ℓ`, `λ` of Eq. (S3) only the positivity is used. -/
 theorem exists_residual_entropy_of_aspect_ratio {u : ℝ} (hu : 0 < u) :
     ∃ s0 eB : ℝ, -𝒞.I3 - 𝒞.c * aspectK u ≤ s0 ∧ Tendsto F.sB (𝓝[>] 0) (𝓝 s0) ∧
       (∀ T, 0 < T → s0 ≤ F.sB T) ∧ MonotoneOn F.sB (Set.Ioi 0) ∧
@@ -598,8 +601,8 @@ aspect ratio `u > 0` ("At any fixed `u` […] this already excludes an infinite 
 `s_B(0) ≥ -I⁽³⁾(1/2) - c K(u)`.
 
 Same conclusions as `tendsto_sB` and `s0_ge_of_aspect_ratio`, but (like
-`exists_residual_entropy_of_aspect_ratio`) proved without `main_bound` and without the numerics
-of Sec. S4. -/
+`exists_residual_entropy_of_aspect_ratio`) proved without `main_bound` and without the numerical
+estimate (S4). -/
 theorem tendsto_sB_of_aspect_ratio {u : ℝ} (hu : 0 < u) :
     Tendsto F.sB (𝓝[>] 0) (𝓝 F.s0) ∧ -𝒞.I3 - 𝒞.c * aspectK u ≤ F.s0 := by
   obtain ⟨s, e, h1, h2, -⟩ := F.exists_residual_entropy_of_aspect_ratio hu
@@ -612,8 +615,8 @@ aspect ratio `u > 0` the entropy lost upon cooling from `T₀` to zero temperatu
 `0 ≤ s_B(T₀) - s_B(0) ≤ s_B(T₀) + I⁽³⁾(1/2) + c K(u)`.
 
 Same statement as `entropy_loss_le_of_aspect_ratio`, but (like
-`exists_residual_entropy_of_aspect_ratio`) proved without `main_bound` and without the numerics
-of Sec. S4. -/
+`exists_residual_entropy_of_aspect_ratio`) proved without `main_bound` and without the numerical
+estimate (S4). -/
 theorem entropy_loss_finite_of_aspect_ratio {T0 u : ℝ} (hT0 : 0 < T0) (hu : 0 < u) :
     0 ≤ F.sB T0 - F.s0 ∧ F.sB T0 - F.s0 ≤ F.sB T0 + 𝒞.I3 + 𝒞.c * aspectK u := by
   obtain ⟨s, e, h1, h2, h3, -⟩ := F.exists_residual_entropy_of_aspect_ratio hu
@@ -634,8 +637,8 @@ boundary flow as an explicit argument.
 For every boundary flow `F` and every aspect ratio `u > 0`, the limit
 `s_B(0) = lim_{T ↓ 0} s_B(T)` exists, is finite and is at least `-I⁽³⁾(1/2) - c K(u)`, and Eq. (18)
 holds.  The proof uses `residual_entropy` and `BoundaryFlow.sB_ge_of_aspect_ratio` only; it does
-not depend on `BoundaryFlow.main_bound` or on `Geometry.coefficient_lt_one` (the numerics of
-Sec. S4), as checked by a walk through the constants used by the proof term (see the module
+not depend on `BoundaryFlow.main_bound` or on `Geometry.coefficient_lt_one` (the numerical
+estimate (S4)), as checked by a walk through the constants used by the proof term (see the module
 docstring). -/
 theorem exists_residual_entropy_of_aspect_ratio {𝒞 : BulkCFT} (F : BoundaryFlow 𝒞) {u : ℝ}
     (hu : 0 < u) :
