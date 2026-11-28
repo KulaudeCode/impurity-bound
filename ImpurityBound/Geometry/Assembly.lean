@@ -67,9 +67,10 @@ of the paper holds for the constants of `Constants.lean`.  Sentence by sentence:
     `norm_sq_diskAut_param` gives `|z₀|² = (λ - 1)/(λ + 1)`.
 * "With suitable disk coordinates the transfer operator of the vacuum-filled annulus factors as
   `e^{-πD/3} U e^{-ℓD}`, where `U` implements the disk automorphism for the remaining hole"
-  (geometric content only): `vacuum_annulus_decomposition`, the region between the unit circle
-  and the remaining inner disk is the union of the annulus `e^{-π/3} ≤ |w| < 1` and the rescaled
-  image under the disk automorphism of the annulus `e^{-ellStar} ≤ |z| < 1`.
+  (geometric content only): `unit_disk_minus_inner_disk` and `vacuum_annulus_decomposition`, the
+  region between the unit circle and the remaining inner disk is the union of the annulus
+  `e^{-π/3} ≤ |w| < 1` and the `q⁻¹`-rescaled image under the disk automorphism of the annulus
+  `e^{-ellStar} ≤ |z| < 1`.
 
 The main theorem `geometry_summary` bundles these facts.
 
@@ -581,50 +582,58 @@ theorem diskAut_params_star :
   subst hkk
   exact ⟨k', hk0, hk1, hlam, hDc, hAeq, himg⟩
 
+/-- "To extract a concentric annulus of logarithmic width `π/3`" (Sec. S4): the region between
+the unit circle and an inner disk of the normal form (centre `p`, `|p| = dStar`, radius `aStar`)
+is the disjoint union of the concentric annulus `e^{-π/3} ≤ |w| < 1` and the region between the
+circle of radius `e^{-π/3}` and the inner disk. -/
+theorem unit_disk_minus_inner_disk {p : ℂ} (hp : ‖p‖ = dStar) (w : ℂ) :
+    (‖w‖ < 1 ∧ aStar ≤ ‖w - p‖) ↔
+      ((Real.exp (-(π / 3)) ≤ ‖w‖ ∧ ‖w‖ < 1) ∨
+        (‖w‖ < Real.exp (-(π / 3)) ∧ aStar ≤ ‖w - p‖)) := by
+  have hexp : Real.exp (-(π / 3)) < 1 := by
+    rw [Real.exp_lt_one_iff]; linarith [Real.pi_pos]
+  constructor
+  · rintro ⟨hw1, hw2⟩
+    by_cases hw : Real.exp (-(π / 3)) ≤ ‖w‖
+    · exact Or.inl ⟨hw, hw1⟩
+    · exact Or.inr ⟨not_le.mp hw, hw2⟩
+  · rintro (⟨hw1, hw2⟩ | ⟨hw1, hw2⟩)
+    · refine ⟨hw2, ?_⟩
+      by_contra hcon
+      have := inner_disk_subset_ball hp (not_le.mp hcon)
+      linarith
+    · exact ⟨hw1.trans hexp, hw2⟩
+
 /-- **The sewing decomposition behind `P(Ω, v) = e^{-πD/3} U e^{-ℓD} v`** (Sec. S4, last
 paragraph: "the transfer operator of the vacuum-filled annulus factors as `e^{-πD/3} U e^{-ℓD}`,
-where `U` implements the disk automorphism for the remaining hole").  Let `p`, `|p| = dStar`, be
-the centre of the remaining inner disk.  There is a disk automorphism `m = diskAut z₀` with
-`(1 + |z₀|²)/(1 - |z₀|²) = lamStar` such that
+where `U` implements the disk automorphism for the remaining hole"; geometric content).  Let
+`p`, `|p| = dStar`, be the centre of the remaining inner disk.  There is a disk automorphism
+`m = diskAut z₀` with `(1 + |z₀|²)/(1 - |z₀|²) = lamStar` such that
 
 * the rescaled inner disk (centre `q p`, radius `q · aStar`) is the image under `m` of the
   centred disk of radius `e^{-ellStar}`, and
-* the region between the unit circle and the inner disk, `{|w| < 1, |w - p| ≥ aStar}`, is the
-  union of the concentric annulus `e^{-π/3} ≤ |w| < 1` of logarithmic width `π/3` and the region
-  `{w : q w ∈ m({e^{-ellStar} ≤ |z| < 1})}`, the rescaled image under `m` of the concentric
-  annulus of logarithmic width `ellStar`. -/
+* the region between the circle of radius `e^{-π/3}` and the inner disk,
+  `{|w| < e^{-π/3}, |w - p| ≥ aStar}`, rescaled by `q = e^{π/3}`, is the image under `m` of the
+  concentric annulus `e^{-ellStar} ≤ |z| < 1` of logarithmic width `ellStar`.
+
+Together with `unit_disk_minus_inner_disk`, the region between the unit circle and the inner disk
+is thus sewn from a concentric annulus of logarithmic width `π/3`, the disk automorphism `m`, and
+a concentric annulus of logarithmic width `ellStar`. -/
 theorem vacuum_annulus_decomposition {p : ℂ} (hp : ‖p‖ = dStar) :
     ∃ z₀ : ℂ, ‖z₀‖ < 1 ∧ (1 + ‖z₀‖ ^ 2) / (1 - ‖z₀‖ ^ 2) = lamStar ∧
       (∀ w : ℂ, (∃ z, ‖z‖ < Real.exp (-ellStar) ∧ diskAut z₀ z = w) ↔
         ‖w - (qStar : ℂ) * p‖ < qStar * aStar) ∧
-      (∀ w : ℂ, (‖w‖ < 1 ∧ aStar ≤ ‖w - p‖) ↔
-        ((Real.exp (-(π / 3)) ≤ ‖w‖ ∧ ‖w‖ < 1) ∨
-          ∃ z, Real.exp (-ellStar) ≤ ‖z‖ ∧ ‖z‖ < 1 ∧ diskAut z₀ z = (qStar : ℂ) * w)) := by
+      (∀ w : ℂ, (∃ z, Real.exp (-ellStar) ≤ ‖z‖ ∧ ‖z‖ < 1 ∧ diskAut z₀ z = (qStar : ℂ) * w) ↔
+        (‖w‖ < Real.exp (-(π / 3)) ∧ aStar ≤ ‖w - p‖)) := by
   obtain ⟨z₀, hz, hlam, himg⟩ := rescaled_disk_is_diskAut_image hp
   refine ⟨z₀, hz, hlam, himg, fun w => ?_⟩
   have hq := qStar_pos
-  have hq1 : 1 < qStar := lt_trans (by norm_num) qStar_gt
   have hρ : Real.exp (-ellStar) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith [ellStar_pos])
   have hexp : Real.exp (-(π / 3)) = 1 / qStar := by rw [Real.exp_neg, qStar, one_div]
-  have hann := diskAut_image_annulus hz hρ himg ((qStar : ℂ) * w)
   have hsc : qStar * aStar ≤ ‖(qStar : ℂ) * w - (qStar : ℂ) * p‖ ↔ aStar ≤ ‖w - p‖ := by
     rw [← not_lt, ← not_lt, rescaled_disk_iff]
-  rw [hann, norm_qStar_mul, hsc, hexp]
-  constructor
-  · rintro ⟨hw1, hw2⟩
-    by_cases hw : 1 / qStar ≤ ‖w‖
-    · exact Or.inl ⟨hw, hw1⟩
-    · rw [not_le, lt_div_iff₀ hq] at hw
-      exact Or.inr ⟨by linarith, hw2⟩
-  · rintro (⟨hw1, hw2⟩ | ⟨hw1, hw2⟩)
-    · refine ⟨hw2, ?_⟩
-      by_contra hcon
-      rw [not_le] at hcon
-      have := inner_disk_subset_ball hp hcon
-      rw [hexp] at this
-      linarith
-    · refine ⟨?_, hw2⟩
-      nlinarith [norm_nonneg w]
+  rw [diskAut_image_annulus hz hρ himg ((qStar : ℂ) * w), norm_qStar_mul, hsc, hexp,
+    lt_div_iff₀ hq, mul_comm]
 
 /-! ### Summary -/
 
@@ -643,15 +652,17 @@ the paper.**  With `ω = exp(2πi/3)`:
   `w ↦ -conj w`, which exchanges the two inner disks.
 * (C') The values `a = aStar`, `d = dStar` are forced: any Möbius transformation with these
   mapping properties onto disks `|w ∓ p| < a'` has `a' = aStar`, `|p| = dStar`.
-* (D) `q = e^{π/3}`, `q(d + a) < 1`: an inner disk lies inside the circle of radius `e^{-π/3}`
-  (a concentric annulus of logarithmic width `π/3` is free), and after rescaling by `q` it has
-  centre of modulus `q d` and radius `q a`.
+* (D) `q = e^{π/3}`, `q(d + a) < 1`: an inner disk lies inside the circle of radius `e^{-π/3}`,
+  so that the region between the unit circle and the inner disk is the union of the concentric
+  annulus `e^{-π/3} ≤ |w| < 1` of logarithmic width `π/3` and the region between the circle of
+  radius `e^{-π/3}` and the inner disk; after rescaling by `q` the inner disk has centre of
+  modulus `q d` and radius `q a`.
 * (E) Eq. (S3), existence: for every `p` with `|p| = d`, the rescaled inner disk (centre `q p`,
   radius `q a`) is the image of the centred disk of radius `e^{-ellStar}` under a disk
   automorphism `m = diskAut z₀` with `(1 + |z₀|²)/(1 - |z₀|²) = lamStar` (the factor `λ` of
-  Eq. (S2)); moreover the region between the unit circle and the inner disk is the union of the
-  annulus `e^{-π/3} ≤ |w| < 1` and the `q⁻¹`-rescaled image under `m` of the annulus
-  `e^{-ellStar} ≤ |z| < 1` (the sewing decomposition behind `e^{-πD/3} U e^{-ℓD}`).
+  Eq. (S2)); moreover the region between the circle of radius `e^{-π/3}` and the inner disk,
+  rescaled by `q`, is the image under `m` of the annulus `e^{-ellStar} ≤ |z| < 1` (with (D): the
+  sewing decomposition behind the transfer operator `e^{-πD/3} U e^{-ℓD}`).
 * (E') Eq. (S3), uniqueness: every representation of the rescaled inner disk as the image of a
   centred disk of radius `e^{-ℓ}` under a disk automorphism `diskAut z₀` has `ℓ = ellStar` and
   `(1 + |z₀|²)/(1 - |z₀|²) = lamStar`.
@@ -694,6 +705,10 @@ theorem geometry_summary :
     -- (D) the rescaling by `q = e^{π/3}`
     (qStar = Real.exp (π / 3) ∧ qStar * (dStar + aStar) < 1) ∧
     (∀ p w : ℂ, ‖p‖ = dStar → ‖w - p‖ < aStar → ‖w‖ < Real.exp (-(π / 3))) ∧
+    (∀ p w : ℂ, ‖p‖ = dStar →
+      ((‖w‖ < 1 ∧ aStar ≤ ‖w - p‖) ↔
+        ((Real.exp (-(π / 3)) ≤ ‖w‖ ∧ ‖w‖ < 1) ∨
+          (‖w‖ < Real.exp (-(π / 3)) ∧ aStar ≤ ‖w - p‖)))) ∧
     (∀ p w : ℂ, ‖(qStar : ℂ) * w - (qStar : ℂ) * p‖ < qStar * aStar ↔ ‖w - p‖ < aStar) ∧
     -- (E) Eq. (S3): the rescaled inner disk as the image of a centred disk, and the sewing
     -- decomposition of the vacuum-filled annulus
@@ -701,9 +716,9 @@ theorem geometry_summary :
       ∃ z₀ : ℂ, ‖z₀‖ < 1 ∧ (1 + ‖z₀‖ ^ 2) / (1 - ‖z₀‖ ^ 2) = lamStar ∧
         (∀ w : ℂ, (∃ z, ‖z‖ < Real.exp (-ellStar) ∧ diskAut z₀ z = w) ↔
           ‖w - (qStar : ℂ) * p‖ < qStar * aStar) ∧
-        (∀ w : ℂ, (‖w‖ < 1 ∧ aStar ≤ ‖w - p‖) ↔
-          ((Real.exp (-(π / 3)) ≤ ‖w‖ ∧ ‖w‖ < 1) ∨
-            ∃ z, Real.exp (-ellStar) ≤ ‖z‖ ∧ ‖z‖ < 1 ∧ diskAut z₀ z = (qStar : ℂ) * w))) ∧
+        (∀ w : ℂ,
+          (∃ z, Real.exp (-ellStar) ≤ ‖z‖ ∧ ‖z‖ < 1 ∧ diskAut z₀ z = (qStar : ℂ) * w) ↔
+            (‖w‖ < Real.exp (-(π / 3)) ∧ aStar ≤ ‖w - p‖))) ∧
     -- (E') Eq. (S3): `ℓ` and `λ` are forced
     (∀ (p z₀ : ℂ) (ℓ : ℝ), ‖p‖ = dStar → ‖z₀‖ < 1 →
       (∀ w : ℂ, (∃ z, ‖z‖ < Real.exp (-ℓ) ∧ diskAut z₀ z = w) ↔
@@ -731,6 +746,7 @@ theorem geometry_summary :
     fun M p a hM ha h1 h2 h3 => normal_form_params_forced_sStar hM ha h1 h2 h3,
     ⟨rfl, qStar_mul_lt_one⟩,
     fun p w hp hw => inner_disk_subset_ball hp hw,
+    fun p w hp => unit_disk_minus_inner_disk hp w,
     rescaled_disk_iff,
     fun p hp => vacuum_annulus_decomposition hp,
     fun p z₀ ℓ hp hz himg => ellStar_lamStar_forced hp hz himg,

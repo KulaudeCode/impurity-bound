@@ -18,8 +18,9 @@ This file formalizes the counting statements used in the symmetric-orbifold exam
   `p(N)`.  At genus two the trivial representation alone contributes `N!`, and the total weight
   lies between `N!` and `N! p(N)`."*, and *"… and `p(N) ≤ 2^N` …"*.
 
-The paper obtains these statements from the Frobenius–Mednykh character formula.  Here they are
-proved **directly and unconditionally** (no representation theory), for an arbitrary finite
+The paper obtains these statements from the Frobenius–Mednykh character formula.  That formula
+is *not* proved in this file; instead the consequences that the paper uses (genus `0`, `1`, `2`)
+are proved **directly and unconditionally** (no representation theory), for an arbitrary finite
 group `G`, and then specialised to `G = S_N = Equiv.Perm (Fin N)`:
 
 * `card_commuting_pairs`: `#{(a,b) : ab = ba} = k(G) · |G|` (torus), `k(G)` the number of
@@ -213,8 +214,9 @@ theorem card_conjClasses_perm_fintype (α : Type*) [Fintype α] [DecidableEq α]
     congr 2
     omega
 
-/-- **Conjugacy classes of `S_N` ↔ partitions of `N`**: `k(S_N) = p(N)`.  (Equivalently, `S_N`
-has `p(N)` irreducible complex representations.) -/
+/-- **Conjugacy classes of `S_N` ↔ partitions of `N`**: `k(S_N) = p(N)`.  (In the paper this
+enters as "there are `p(N)` irreducible representations of `S_N`"; the identification of the
+number of irreducible representations with `k(G)` is not needed for the direct counts below.) -/
 theorem card_conjClasses_perm (N : ℕ) :
     Fintype.card (ConjClasses (Equiv.Perm (Fin N))) = Fintype.card (Nat.Partition N) := by
   rw [card_conjClasses_perm_fintype, Fintype.card_fin]
