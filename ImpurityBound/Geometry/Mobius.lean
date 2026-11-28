@@ -25,6 +25,8 @@ image of a disk of radius `e^{-ℓ}` under a disk automorphism gives
 * `exists_diskAut_image`, `diskAut_image_of_cosh`: the same statement phrased directly for the
   disk `{|w - Dc| < A}`; in the second form `ℓ` and `λ` are *any* numbers satisfying Eq. (S3)
   (this is the form in which the constants `ellStar`, `lamStar` of M09 enter).
+* `lam_sq_of_cosh_sinh`: "subtracting the squares of the two expressions gives
+  `λ² = 1 + (C+1)/(2 sinh² ℓ)`", in the generic form `λ² = 1 + (Dc/A)²/sinh² ℓ`.
 
 ## (b) Inversive distance
 
@@ -59,14 +61,28 @@ For `0 < s < √3/2`, `C = threeDiskC s = 3/(2s²) - 1`, `a = innerRadius C`, `d
   (`ω = exp(2πi/3)`) onto the disks `|w ∓ d| < a`; it intertwines `z ↦ conj z` with the
   reflection `w ↦ -conj w` through the imaginary diameter, which exchanges the two inner disks;
   and `0 < a < d`, `d + a < 1`.  This is proved by explicit computation.
-* `inversive_inner_param`, `inversive_outer_param`: `(2d² - a²)/a² = C = (1 - d² + a²)/(2a)`.
+* `inversive_inner_param`, `inversive_outer_param`, `three_disks_inversive_chain`:
+  `(2d² - a²)/a² = C = (1 - d² + a²)/(2a)`, each term being an `inversiveDist`.
 * `inversive_params_unique`, `normal_form_params_forced`: the paper's route.  For *any* Möbius
   transformation bringing the three disks to a normal form (outer unit circle, two disks of
   radius `a'` centred at `±p`), invariance of the inversive distance forces
-  `a' = innerRadius C` and `|p| = innerDist C`.
+  `a' = innerRadius C` and `|p| = innerDist C`.  `normalMatrix_normal_form` shows that the
+  explicit `normalMap s` (the Möbius transformation of the invertible matrix `normalMatrix s`)
+  satisfies the hypotheses, so the two routes agree.
 
-No statement of the paper had to be weakened.  The only convention that is made explicit is the
-orientation of the outer circle in the inversive distance (signed radius `-1`), cf. (b).
+## Remarks on faithfulness
+
+* No statement of the paper had to be weakened.
+* Orientation: the paper's `C = (1 - d² + a²)/(2a)` is the inversive distance of an inner circle
+  and the outer unit circle *oriented as the boundary of the image of the first disk*, i.e. of
+  `{|w| > 1}`; in the formula this is the signed radius `-1` (with radius `+1` one gets `-C`).
+* Pole: `normalMap s` is not defined at `z = κ`, which lies in the first disk.  The equivalences
+  in `three_disks_normal_form` are stated for `z ≠ κ`; `three_disks_normal_form_inner` records
+  that the two inner-disk equivalences also hold at `z = κ` with Lean's convention `x / 0 = 0`
+  (both sides are false there).
+* "Hyperbolic midpoint": the paper's normalisation is used in the form of its consequence, that
+  the Euclidean centres of the two inner disks are opposite (`±d`) with equal radii; the
+  rotation `w ↦ -w` about the origin, a disk automorphism, exchanges the two inner disks.
 -/
 
 open Complex ComplexConjugate Matrix Filter Topology
@@ -474,7 +490,11 @@ theorem lam_sq_of_cosh_sinh {A Dc ℓ lam : ℝ} (hA : A ≠ 0) (hℓ : Real.sin
 
 /-! ### (b) Inversive distance and its Möbius invariance -/
 
-/-- The inversive distance of the circles `|z - c₁| = r₁` and `|z - c₂| = r₂`. -/
+/-- The inversive distance `(|c₁ - c₂|² - r₁² - r₂²)/(2 r₁ r₂)` of the circles `|z - c₁| = |r₁|`
+and `|z - c₂| = |r₂|`.  The radii are signed: `r > 0` orients the circle as the boundary of the
+disk `|z - c| < r`, `r < 0` as the boundary of the exterior `|z - c| > -r` (see `orientedDisk`).
+With this convention the inversive distance is invariant under Möbius transformations
+(`inversiveDist_mobius`). -/
 noncomputable def inversiveDist (c₁ : ℂ) (r₁ : ℝ) (c₂ : ℂ) (r₂ : ℝ) : ℝ :=
   (‖c₁ - c₂‖ ^ 2 - r₁ ^ 2 - r₂ ^ 2) / (2 * r₁ * r₂)
 
@@ -934,6 +954,13 @@ noncomputable def normalMu (s : ℝ) : ℝ := (1 + s - normalKappa s) / (1 + s +
 to its normal form. -/
 noncomputable def normalMap (s : ℝ) (z : ℂ) : ℂ :=
   Complex.I * (normalMu s : ℂ) * (z + (normalKappa s : ℂ)) / (z - (normalKappa s : ℂ))
+
+/-- `normalMap` with all definitions unfolded: `M z = i μ (z + κ)/(z - κ)`, `κ = √(1 - s²)`,
+`μ = (1 + s - κ)/(1 + s + κ)`. -/
+theorem normalMap_apply (s : ℝ) (z : ℂ) :
+    normalMap s z =
+      Complex.I * (((1 + s - √(1 - s ^ 2)) / (1 + s + √(1 - s ^ 2)) : ℝ) : ℂ) *
+        (z + ((√(1 - s ^ 2) : ℝ) : ℂ)) / (z - ((√(1 - s ^ 2) : ℝ) : ℂ)) := rfl
 
 section params
 
