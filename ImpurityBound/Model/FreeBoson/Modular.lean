@@ -431,7 +431,8 @@ theorem one_le_closedDim (s : St) (hs : s ≠ (0, Osc.vac)) : 1 ≤ closedDim s 
     have h3 : (1 : ℝ) ≤ s.2.level := by exact_mod_cast Osc.one_le_level ho
     have h1 : 0 ≤ (s.1 : ℝ) ^ 2 := sq_nonneg _
     linarith
-  · have h1 : (1 : ℤ) ≤ s.1 ^ 2 := Int.add_one_le_iff.2 (by positivity)
+  · have h0 : 0 < s.1 ^ 2 := by positivity
+    have h1 : (1 : ℤ) ≤ s.1 ^ 2 := by omega
     have h1' : (1 : ℝ) ≤ (s.1 : ℝ) ^ 2 := by exact_mod_cast h1
     linarith
 
@@ -455,16 +456,18 @@ theorem exp_neg_mul_closedDim (t : ℝ) (s : St) :
 
 theorem summable_gauss_mul_pow_level {a q : ℝ} (ha : 0 < a) (h0 : 0 ≤ q) (h1 : q < 1) :
     Summable fun s : St => Real.exp (-(a * (s.1 : ℝ) ^ 2)) * q ^ s.2.level :=
-  (summable_exp_neg_mul_int_sq ha).mul_of_nonneg (Osc.summable_pow_level h0 h1)
-    (fun _ => (Real.exp_pos _).le) fun _ => pow_nonneg h0 _
+  Summable.mul_of_nonneg (f := fun m : ℤ => Real.exp (-(a * (m : ℝ) ^ 2)))
+    (g := fun o : Osc => q ^ o.level) (summable_exp_neg_mul_int_sq ha)
+    (Osc.summable_pow_level h0 h1) (fun _ => (Real.exp_pos _).le) fun _ => pow_nonneg h0 _
 
 /-- The sum over states factorizes into a theta series and the partition generating function. -/
 theorem tsum_gauss_mul_pow_level {a q : ℝ} (ha : 0 < a) (h0 : 0 ≤ q) (h1 : q < 1) :
     ∑' s : St, Real.exp (-(a * (s.1 : ℝ) ^ 2)) * q ^ s.2.level
       = (∑' m : ℤ, Real.exp (-(a * (m : ℝ) ^ 2))) * (∏' n : ℕ, (1 - q ^ (n + 1)))⁻¹ := by
   rw [← Osc.tsum_pow_level h0 h1]
-  exact ((summable_exp_neg_mul_int_sq ha).tsum_mul_tsum (Osc.summable_pow_level h0 h1)
-    (summable_gauss_mul_pow_level ha h0 h1)).symm
+  exact (Summable.tsum_mul_tsum (f := fun m : ℤ => Real.exp (-(a * (m : ℝ) ^ 2)))
+    (g := fun o : Osc => q ^ o.level) (summable_exp_neg_mul_int_sq ha)
+    (Osc.summable_pow_level h0 h1) (summable_gauss_mul_pow_level ha h0 h1)).symm
 
 /-- Finite Gibbs trace in the open channel, for every positive inverse temperature. -/
 theorem summable_open {t : ℝ} (ht : 0 < t) :
@@ -489,12 +492,14 @@ theorem tsum_open_eq_thetaIm_div_etaIm {y : ℝ} (hy : 0 < y) :
     rw [← Real.exp_neg]; congr 1; ring
   have e2 : 2 * y * π / 2 = π * y := by ring
   have e3 : 2 * y * π = 2 * π * y := by ring
+  have hA : Real.exp (-(π * y / 12)) ≠ 0 := (Real.exp_pos _).ne'
+  have hP : ∏' n : ℕ, (1 - Real.exp (-(2 * π * y)) ^ (n + 1)) ≠ 0 :=
+    (tprod_one_sub_pow_pos (Real.exp_pos _).le (exp_neg_lt_one (by positivity))).ne'
   simp_rw [exp_neg_mul_openEnergy, tsum_mul_left]
   rw [tsum_gauss_mul_pow_level (by positivity) (Real.exp_pos _).le
     (exp_neg_lt_one (by positivity)), e1, e2, e3]
   unfold thetaIm etaIm
-  rw [div_eq_mul_inv, mul_inv]
-  ring
+  field_simp
 
 /-- The closed-channel sum, with the Casimir factor, is the same character:
 `e^{πy/12} ∑ₛ e^{-πy Δ(s)} = θ₃(iy)/η(iy)`. -/
@@ -504,12 +509,14 @@ theorem tsum_closed_eq_thetaIm_div_etaIm {y : ℝ} (hy : 0 < y) :
   have e1 : Real.exp (π * y / 12) = (Real.exp (-(π * y / 12)))⁻¹ := by
     rw [← Real.exp_neg]; congr 1; ring
   have e3 : 2 * (π * y) = 2 * π * y := by ring
+  have hA : Real.exp (-(π * y / 12)) ≠ 0 := (Real.exp_pos _).ne'
+  have hP : ∏' n : ℕ, (1 - Real.exp (-(2 * π * y)) ^ (n + 1)) ≠ 0 :=
+    (tprod_one_sub_pow_pos (Real.exp_pos _).le (exp_neg_lt_one (by positivity))).ne'
   simp_rw [exp_neg_mul_closedDim]
   rw [tsum_gauss_mul_pow_level (by positivity) (Real.exp_pos _).le
     (exp_neg_lt_one (by positivity)), e1, e3]
   unfold thetaIm etaIm
-  rw [div_eq_mul_inv, mul_inv]
-  ring
+  field_simp
 
 /-- **Open/closed duality with `c = 1`** (Eq. (6) of the paper for the free-boson character):
 `∑ₛ e^{-ε(s)/x} = e^{πx/6} ∑ₛ e^{-2πx Δ(s)}` for `x = L/β > 0`.
@@ -525,17 +532,20 @@ theorem open_closed_duality {x : ℝ} (hx : 0 < x) :
   have hL : ∑' s : St, Real.exp (-(openEnergy s / x))
       = thetaIm (2 * x)⁻¹ / etaIm (2 * x)⁻¹ := by
     rw [← tsum_open_eq_thetaIm_div_etaIm hy]
-    refine tsum_congr fun s => ?_
-    congr 2
-    field_simp
+    have h : ∀ s : St, Real.exp (-(openEnergy s / x))
+        = Real.exp (-(2 * (2 * x)⁻¹ * openEnergy s)) := fun s => by
+      congr 2
+      field_simp
+    exact tsum_congr h
   have hR : Real.exp (π * x / 6) * ∑' s : St, Real.exp (-(2 * π * x * closedDim s))
       = thetaIm (2 * x) / etaIm (2 * x) := by
     rw [← tsum_closed_eq_thetaIm_div_etaIm (by positivity : (0 : ℝ) < 2 * x)]
-    congr 2
-    · ring
-    · refine tsum_congr fun s => ?_
+    have e : π * (2 * x) / 12 = π * x / 6 := by ring
+    have h : ∀ s : St, Real.exp (-(π * (2 * x) * closedDim s))
+        = Real.exp (-(2 * π * x * closedDim s)) := fun s => by
       congr 2
       ring
+    rw [e, tsum_congr h]
   rw [hL, hR, ← thetaIm_div_etaIm_inv (by positivity : (0 : ℝ) < 2 * x)]
 
 end ImpurityBound.Model.FreeBoson
