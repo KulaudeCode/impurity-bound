@@ -10,8 +10,9 @@ sentence by sentence:
 * "In the coordinate `t` of Sec. S3, one cap is the component of `|t³ - √2| < 1` containing
   `t = 1`."  The region is `capRegion`, its three caps are `cap k` (the connected component of
   `capRegion` containing the cube root of unity `ω^k`, `ω = e^{2πi/3}`); see `cap_zero`,
-  `cubeRoot_mem_cap`, `cap_disjoint` (the three caps are pairwise disjoint) and `cap_rotate`
-  (they are rotations of each other by `2π/3`).
+  `cubeRoot_mem_cap`, `isConnected_cap`, `cap_disjoint` (the three caps are pairwise disjoint),
+  `capRegion_eq_iUnion_cap` (there are no other components: the region is the union of the three
+  caps) and `cap_rotate` (the caps are rotations of each other by `2π/3`).
 * "Put `y = (1 - t)/(1 + t)`.  Since `(1 - t³)/(1 + t³) = y(3 + y²)/(1 + 3y²)`, the cap is the
   component containing `y = 0` on which this rational function has modulus less than `√2 - 1`."
   `cayley_cube` is the rational identity, `disk_sqrt_two_iff` is the equivalence
@@ -39,8 +40,10 @@ elementary form of the blueprint (membership in the region `|t³ - √2| < 1`) a
 form with connected components.  Auxiliary lemmas live in the sub-namespace
 `ImpurityBound.Geometry.Caps`.
 
-Not formalized here (it is not used by the paper's argument in Sec. S4): that `capRegion` has no
-further components besides the three caps.
+Only the first paragraph of Sec. S4 is treated here.  The numerical constants derived from
+`s_* = sin(π/12)` (the rest of Sec. S4) are in `ImpurityBound.Geometry.Constants`, the Möbius
+geometry is in `ImpurityBound.Geometry.Mobius`; neither is imported.  The statement of Sec. S3
+that the caps are *simply* connected is not needed for the estimates and is not formalized.
 -/
 
 namespace ImpurityBound.Geometry
