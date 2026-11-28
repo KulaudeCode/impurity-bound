@@ -24,11 +24,12 @@ the final audit of the formalization.  Everything is proved for an arbitrary bou
 The main development proves Eq. (16) only for the strip state `ψ_{2/3}` (`rp_jensen`, `eq16`),
 which is the choice made in Sec. S4 to get the coefficient of `c` below one.  Here:
 
-* `rp_jensen_general`, `eq16_general` — Eqs. (15)–(16) for the strip state `ψ_u` of *every*
-  aspect ratio `u > 0`.  The transfer operator of the vacuum-filled annulus is the one fixed in
-  `BulkCFT.P_vac`, i.e. the factorised form `e^{-πD/3} U e^{-ℓD}` of Sec. S4, so (exactly as in
-  the display before Eq. (S4)) the Jensen bound is evaluated in the state `ψ_{u+1/3}`:
-  `a₀(u) e^{I⁽³⁾(1/2)} ≥ [a₀(u)/a₀(u+1/3)]² e^{-2λℓ⟨D⟩_{ψ_{u+1/3}}}`.
+* `rp_cauchy_schwarz_general`, `jensen_mobius`, `rp_jensen_general`, `eq16_general` —
+  Eqs. (15)–(16) (the two inequalities of Eq. (16) separately, and combined) for the strip state
+  `ψ_u` of *every* aspect ratio `u > 0`.  The transfer operator of the vacuum-filled annulus is
+  the one fixed in `BulkCFT.P_vac`, i.e. the factorised form `e^{-πD/3} U e^{-ℓD}` of Sec. S4, so
+  (exactly as in the display before Eq. (S4)) the Jensen bound is evaluated in the state
+  `ψ_{u+1/3}`: `a₀(u) e^{I⁽³⁾(1/2)} ≥ [a₀(u)/a₀(u+1/3)]² e^{-2λℓ⟨D⟩_{ψ_{u+1/3}}}`.
 * `log_a0_sub_le_general` — `log a₀(v) - log a₀(u) = π ∫_u^v ⟨D⟩_{ψ_w} dw
   ≤ (πc/12) ∫_u^v (1 + 1/(4w²)) dw` for all `0 < u ≤ v` (pressure estimate (12)).
 * `aspectK` — the explicit coefficient
@@ -81,27 +82,23 @@ variable {𝒞 : BulkCFT} (F : BoundaryFlow 𝒞)
 
 /-! ### Eqs. (15)–(16) at an arbitrary aspect ratio -/
 
-/-- **Eqs. (15)–(16), unnormalised form, for every aspect ratio `u > 0`.**
+/-- **Eq. (15) maximised over `v`: the first inequality of Eq. (16), for every aspect ratio.**
 
-"Maximizing the left-hand side of Eq. (15) over unit `v` and applying Jensen's inequality to the
-spectral measure of `D` gives `a₀(u) ‖P‖_HS ≥ ‖r^D U†ψ_u‖² ≥ r^{2⟨D⟩_{U†ψ_u}} > 0`.  By rotation
-invariance, `⟨D⟩_{U†ψ_u} = λ⟨D⟩_{ψ_u}`."
+"For unit `v`, Cauchy–Schwarz gives `|⟨ψ_u|P(|0⟩, v)⟩|² ≤ a₀(u) ‖P‖_HS`.  Filling one hole with the
+vacuum leaves an annulus.  In suitable disk coordinates its transfer operator is
+`P(|0⟩, v) = U r^D v` […].  Maximizing the left-hand side of Eq. (15) over unit `v` […] gives
+`a₀(u) ‖P‖_HS ≥ ‖r^D U†ψ_u‖²`."
 
-Reflection positivity (`F.rp`) in the strip state `ψ̃_u = e^{-πuD}|B_β⟩` and Cauchy–Schwarz give
-`‖A†ψ̃_u‖² ≤ z_B e^{I⁽³⁾(1/2)} ‖ψ̃_u‖` for the transfer operator `A = e^{-πD/3} U e^{-ℓD}` of the
-vacuum-filled annulus (`BulkCFT.P_vac`).  Since `A†ψ̃_u = e^{-ℓD} U†ψ̃_{u+1/3}`, Jensen's inequality
-and the Möbius covariance (S2) give
-`‖ψ̃_{u+1/3}‖² e^{-2ℓλ⟨D⟩_{ψ_{u+1/3}}} ≤ z_B(β) e^{I⁽³⁾(1/2)} ‖ψ̃_u‖`.
-
-The case `u = 2/3` is `BoundaryFlow.rp_jensen`. -/
-theorem rp_jensen_general {β u : ℝ} (hβ : 0 < β) (hu : 0 < u) :
-    ‖F.ψt β (u + 1 / 3)‖ ^ 2
-        * Real.exp (-(2 * Geometry.ellStar * (Geometry.lamStar * F.meanD β (u + 1 / 3))))
+Unnormalised form, for the strip state `ψ̃_u = e^{-πuD}|B_β⟩` of any aspect ratio `u > 0`:
+reflection positivity (`F.rp`) and Cauchy–Schwarz give `‖A†ψ̃_u‖² ≤ z_B e^{I⁽³⁾(1/2)} ‖ψ̃_u‖` for
+the transfer operator `A = e^{-πD/3} U e^{-ℓD}` of the vacuum-filled annulus (`BulkCFT.P_vac`,
+Sec. S4), and `A†ψ̃_u = e^{-ℓD} U† e^{-πD/3} ψ̃_u = e^{-ℓD} U†ψ̃_{u+1/3}`. -/
+theorem rp_cauchy_schwarz_general {β u : ℝ} (hβ : 0 < β) (hu : 0 < u) :
+    ‖expNegD 𝒞.basis 𝒞.Δ Geometry.ellStar (𝒞.U.symm (F.ψt β (u + 1 / 3)))‖ ^ 2
       ≤ F.zB β * Real.exp 𝒞.I3 * ‖F.ψt β u‖ := by
   have hΔ := 𝒞.Δ_nonneg
   have hℓ : 0 ≤ Geometry.ellStar := Geometry.ellStar_pos.le
   have hπ3 : (0 : ℝ) ≤ π / 3 := by positivity
-  have hu' : 0 < u + 1 / 3 := by positivity
   -- the transfer operator of the vacuum-filled annulus
   set A : 𝒞.H →L[ℂ] 𝒞.H :=
     (expNegD 𝒞.basis 𝒞.Δ (π / 3)).comp
@@ -130,18 +127,55 @@ theorem rp_jensen_general {β u : ℝ} (hβ : 0 < β) (hu : 0 < u) :
   have hvac : (⟪F.ψt β u, 𝒞.Ω⟫_ℂ).re = F.zB β := by
     rw [← inner_conj_symm, F.inner_vac_ψt hβ hu, Complex.conj_ofReal, Complex.ofReal_re]
   rw [hadj, hvac] at hbound
-  -- Jensen for the spectral measure of `D` in `φ = U† ψ̃_{u+1/3}`, and Möbius covariance
-  have hnorm : ‖𝒞.U.symm (F.ψt β (u + 1 / 3))‖ = ‖F.ψt β (u + 1 / 3)‖ :=
-    LinearIsometryEquiv.norm_map _ _
-  have hφ : 𝒞.U.symm (F.ψt β (u + 1 / 3)) ≠ 0 := by
+  exact hbound
+
+/-- **The second inequality of Eq. (16), with Eq. (S2), for every aspect ratio.**
+
+"[…] applying Jensen's inequality to the spectral measure of `D` gives
+`‖r^D U†ψ_u‖² ≥ r^{2⟨D⟩_{U†ψ_u}} > 0`.  By rotation invariance, `⟨D⟩_{U†ψ_u} = λ⟨D⟩_{ψ_u}`, with
+`λ` fixed by the location of the hole [Eq. (S2)]."
+
+Unnormalised form with `r = e^{-ℓ}`:
+`‖e^{-ℓD} U†ψ̃_u‖² ≥ ‖ψ̃_u‖² e^{-2ℓλ⟨D⟩_{ψ_u}}` for every `u > 0`. -/
+theorem jensen_mobius {β u : ℝ} (hβ : 0 < β) (hu : 0 < u) :
+    ‖F.ψt β u‖ ^ 2 * Real.exp (-(2 * Geometry.ellStar * (Geometry.lamStar * F.meanD β u)))
+      ≤ ‖expNegD 𝒞.basis 𝒞.Δ Geometry.ellStar (𝒞.U.symm (F.ψt β u))‖ ^ 2 := by
+  have hΔ := 𝒞.Δ_nonneg
+  have hℓ : 0 ≤ Geometry.ellStar := Geometry.ellStar_pos.le
+  have hnorm : ‖𝒞.U.symm (F.ψt β u)‖ = ‖F.ψt β u‖ := LinearIsometryEquiv.norm_map _ _
+  have hφ : 𝒞.U.symm (F.ψt β u) ≠ 0 := by
     rw [← norm_pos_iff, hnorm]
-    exact F.norm_ψt_pos hβ hu'
-  have hmob := F.mobius β (u + 1 / 3) hβ hu'
-  have hjen := jensen_spectral 𝒞.basis 𝒞.Δ hΔ (𝒞.U.symm (F.ψt β (u + 1 / 3))) hφ
+    exact F.norm_ψt_pos hβ hu
+  -- Jensen for the spectral measure of `D` in `φ = U† ψ̃_u`, and Möbius covariance
+  have hmob := F.mobius β u hβ hu
+  have hjen := jensen_spectral 𝒞.basis 𝒞.Δ hΔ (𝒞.U.symm (F.ψt β u)) hφ
     Geometry.ellStar hℓ hmob.summable
   rw [← norm_sq_expNegD_eq_tsum 𝒞.basis hΔ hℓ, hmob.tsum_eq, hnorm] at hjen
-  refine le_trans (le_of_eq ?_) (hjen.trans hbound)
+  refine le_trans (le_of_eq ?_) hjen
   rw [meanD, BulkCFT.energy, mul_div_assoc, mul_assoc]
+
+/-- The final "`> 0`" of Eq. (16): `‖e^{-ℓD} U†ψ̃_u‖² > 0` for every `u > 0`. -/
+theorem norm_sq_expNegD_symm_ψt_pos {β u : ℝ} (hβ : 0 < β) (hu : 0 < u) :
+    0 < ‖expNegD 𝒞.basis 𝒞.Δ Geometry.ellStar (𝒞.U.symm (F.ψt β u))‖ ^ 2 :=
+  lt_of_lt_of_le (mul_pos (pow_pos (F.norm_ψt_pos hβ hu) 2) (Real.exp_pos _))
+    (F.jensen_mobius hβ hu)
+
+/-- **Eqs. (15)–(16), unnormalised form, for every aspect ratio `u > 0`.**
+
+"Maximizing the left-hand side of Eq. (15) over unit `v` and applying Jensen's inequality to the
+spectral measure of `D` gives `a₀(u) ‖P‖_HS ≥ ‖r^D U†ψ_u‖² ≥ r^{2⟨D⟩_{U†ψ_u}} > 0`.  By rotation
+invariance, `⟨D⟩_{U†ψ_u} = λ⟨D⟩_{ψ_u}`."
+
+The chain `rp_cauchy_schwarz_general` (in the state `ψ̃_u`) and `jensen_mobius` (in the state
+`ψ̃_{u+1/3} = e^{-πD/3}ψ̃_u`):
+`‖ψ̃_{u+1/3}‖² e^{-2ℓλ⟨D⟩_{ψ_{u+1/3}}} ≤ ‖e^{-ℓD} U†ψ̃_{u+1/3}‖² ≤ z_B(β) e^{I⁽³⁾(1/2)} ‖ψ̃_u‖`.
+
+The case `u = 2/3` is `BoundaryFlow.rp_jensen`. -/
+theorem rp_jensen_general {β u : ℝ} (hβ : 0 < β) (hu : 0 < u) :
+    ‖F.ψt β (u + 1 / 3)‖ ^ 2
+        * Real.exp (-(2 * Geometry.ellStar * (Geometry.lamStar * F.meanD β (u + 1 / 3))))
+      ≤ F.zB β * Real.exp 𝒞.I3 * ‖F.ψt β u‖ :=
+  (F.jensen_mobius hβ (by positivity)).trans (F.rp_cauchy_schwarz_general hβ hu)
 
 /-- `rp_jensen_general` at `u = 2/3` is the statement `rp_jensen` of the main development. -/
 theorem rp_jensen_of_general {β : ℝ} (hβ : 0 < β) :
@@ -283,7 +317,8 @@ theorem integral_pressure_weight_general {u v : ℝ} (hu : 0 < u) (huv : u ≤ v
 /-- The coefficient of `c` in the entropy bound obtained from the strip state `ψ_u`:
 `K(u) = π(u+1/3)/12 + (π/12)(1/3 + 1/(4u) - 1/(4(u+1/3))) + 2λℓ·(1/12)(1 + 1/(4(u+1/3)²))`.
 
-The three terms are, in the order of the last sentence before Eq. (S4):
+The three terms are those of the paragraph before Eq. (S4), in the order of
+`Geometry.coefficient_assembly`:
 * the Casimir term `πc u'/12` of Eq. (10) on the strip of aspect ratio `u' = u + 1/3`;
 * the integrated pressure bound `π ∫_u^{u+1/3} ⟨D⟩_{ψ_v} dv ≤ (πc/12) ∫_u^{u+1/3} (1 + 1/(4v²)) dv`
   (see `aspectK_eq_integral`);
