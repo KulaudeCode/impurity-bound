@@ -462,7 +462,11 @@ theorem mobius_expectation_normalized (L0 L1 Lm1 Lb0 Lb1 Lbm1 : V →ₗ[ℂ] V)
 
 `ρ` and `ρb` are commuting representations, on the invariant domain `V`, of the Lie algebra of
 `2 × 2` matrices (holomorphic and antiholomorphic Möbius generators; `L₀ = ρ diag(1/2,-1/2)`,
-`L₋₁ = ρ E₁₂`, `L₁ = -ρ E₂₁`, and likewise for `ρb`), with `L₀` and `L̄₀` symmetric.  The unitary
+and the proof applies `mobius_expectation` with `L₋₁ = ρ E₁₂`, `L₁ = ρ E₂₁`, and likewise for
+`ρb`), with `L₀` and `L̄₀` symmetric.  (The Virasoro-normalised lowering operator, the one with
+`[L₁, L₋₁] = 2 L₀`, is `-ρ E₂₁`, see `sl2_comm_E21_E12`; only the `ad L₀`-weights
+`[L₀, L₁] = -L₁`, `[L₀, L₋₁] = L₋₁` enter `mobius_expectation`, so the sign of `L₁` is
+immaterial and no minus sign is used.)  The unitary
 `U` implements the disk automorphism `m(z) = (z + z₀)/(1 + z̄₀ z)`: conjugation by `U` acts on
 `L₀` through the adjoint action of `g = !![1, z₀; z̄₀, 1]` and on `L̄₀` through that of the
 complex-conjugate matrix.  If `ψ` is rotation invariant (`L₀ ψ = L̄₀ ψ`) then, with

@@ -34,13 +34,24 @@ sentence by sentence:
   `|t - ω^k| < s_*`, scaled back by `capCenter`, lie in the three caps.  They are pairwise
   disjoint because `s_* < √3/2` (`sStar_lt`, `three_round_disks_disjoint`).
 
+It also formalizes one sentence of **Sec. S3** about the same caps:
+
+* "The other reflection, `t ↦ conj t`, preserves the disk containing `t = 1` and interchanges the
+  other two."  Complex conjugation maps the region `|t³ - √2| < 1` onto itself
+  (`conj_mem_capRegion_iff`, `conj_image_capRegion`, since `conj(t)³ - √2 = conj(t³ - √2)`), maps
+  `cap 0` onto itself and exchanges `cap 1` and `cap 2` (`cap_conj_zero`, `cap_conj_one`,
+  `cap_conj_two`, collected in `conj_caps`; uniformly `cap_conj : conj '' cap k = cap (-k)` with
+  `-k` in `Fin 3`, and `conj_mem_cap_iff` pointwise), because the caps are the connected
+  components containing `ω^k` and `conj ω = ω²` (`Caps.conj_omega`).  The inscribed round disks
+  are permuted in the same way (`conj_image_ball`).
+
 Everything is proved unconditionally; no statement of the paper is weakened.  The paper's
 `b`, `s_*` are `bStar = tan(π/24)` and `sStar`.  Statements about "the cap" are given both in the
 elementary form of the blueprint (membership in the region `|t³ - √2| < 1`) and in the stronger
 form with connected components.  Auxiliary lemmas live in the sub-namespace
 `ImpurityBound.Geometry.Caps`.
 
-Only the first paragraph of Sec. S4 is treated here.  The numerical constants derived from
+Of Sec. S4 only the first paragraph is treated here.  The numerical constants derived from
 `s_* = sin(π/12)` (the rest of Sec. S4) are in `ImpurityBound.Geometry.Constants`, the Möbius
 geometry is in `ImpurityBound.Geometry.Mobius`; neither is imported.  The statement of Sec. S3
 that the caps are *simply* connected is not needed for the estimates and is not formalized.
@@ -832,5 +843,114 @@ theorem capRegion_eq_iUnion_cap : capRegion = ⋃ k : Fin 3, cap k := by
       rw [hi', div_mul_cancel₀ _ hr0]
     exact Set.mem_iUnion.mpr ⟨⟨i, hi⟩, hS.subset_connectedComponentIn h1 hsub htS⟩
   · exact Set.iUnion_subset cap_subset_capRegion
+
+/-! ### Complex conjugation: the reflection `t ↦ conj t` of Sec. S3
+
+"The other reflection, `t ↦ conj t`, preserves the disk containing `t = 1` and interchanges the
+other two" (Sec. S3), for the caps themselves (the connected components `cap k` of
+`|t³ - √2| < 1`), not only for the round disks inscribed in them. -/
+
+/-- Complex conjugation preserves the region `|t³ - √2| < 1`, because
+`conj(t)³ - √2 = conj(t³ - √2)`. -/
+theorem conj_mem_capRegion_iff {t : ℂ} : conj t ∈ capRegion ↔ t ∈ capRegion := by
+  have h : conj t ^ 3 - ((√2 : ℝ) : ℂ) = conj (t ^ 3 - ((√2 : ℝ) : ℂ)) := by
+    rw [map_sub, map_pow, Complex.conj_ofReal]
+  rw [mem_capRegion, mem_capRegion, h, Complex.norm_conj]
+
+/-- Complex conjugation maps the region `|t³ - √2| < 1` onto itself. -/
+theorem conj_image_capRegion : (fun t : ℂ => conj t) '' capRegion = capRegion := by
+  ext z
+  constructor
+  · rintro ⟨t, ht, rfl⟩
+    exact conj_mem_capRegion_iff.mpr ht
+  · intro hz
+    exact ⟨conj z, conj_mem_capRegion_iff.mpr hz, Complex.conj_conj z⟩
+
+namespace Caps
+
+/-- `conj ω = ω²` for `ω = e^{2πi/3}`. -/
+theorem conj_omega : conj ω = ω ^ 2 := by
+  have h0 : ω ≠ 0 := Complex.exp_ne_zero _
+  have h1 : ω * conj ω = 1 := by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, norm_omega]; norm_num
+  have h3 : ω * ω ^ 2 = 1 := by rw [← pow_succ', omega_pow_three]
+  exact mul_left_cancel₀ h0 (h1.trans h3.symm)
+
+/-- Complex conjugation permutes the cube roots of unity: `conj (ω^k) = ω^{-k}`, with `-k`
+computed in `Fin 3` (so `0 ↦ 0`, `1 ↦ 2`, `2 ↦ 1`). -/
+theorem conj_omega_pow (k : Fin 3) : conj (ω ^ (k : ℕ)) = ω ^ ((-k : Fin 3) : ℕ) := by
+  have h4 : (ω ^ 2) ^ 2 = ω := by
+    rw [← pow_mul, show 2 * 2 = 3 + 1 by norm_num, pow_add, omega_pow_three, one_mul, pow_one]
+  fin_cases k
+  · simp
+  · simpa using conj_omega
+  · have : ((-(2 : Fin 3) : Fin 3) : ℕ) = 1 := by decide
+    simp only [map_pow, conj_omega]
+    show (ω ^ 2) ^ 2 = ω ^ ((-(2 : Fin 3) : Fin 3) : ℕ)
+    rw [this, pow_one, h4]
+
+end Caps
+
+/-- **The reflection `t ↦ conj t` permutes the caps**: it maps `cap k` *onto* `cap (-k)`, with
+`-k` computed in `Fin 3` (`0 ↦ 0`, `1 ↦ 2`, `2 ↦ 1`).  Indeed conjugation is a homeomorphism of
+the plane preserving the region `|t³ - √2| < 1` (`conj_image_capRegion`), so it maps the
+connected component of `ω^k` onto the connected component of `conj (ω^k) = ω^{-k}`.  The three
+cases are `cap_conj_zero`, `cap_conj_one`, `cap_conj_two`; see `conj_caps` for the sentence of
+Sec. S3. -/
+theorem cap_conj (k : Fin 3) : (fun t : ℂ => conj t) '' cap k = cap (-k) := by
+  have h := Complex.conjLIE.toHomeomorph.image_connectedComponentIn (cubeRoot_mem_capRegion k)
+  have himg : Complex.conjLIE.toHomeomorph '' capRegion = capRegion := conj_image_capRegion
+  have hpt : Complex.conjLIE.toHomeomorph (ω ^ (k : ℕ)) = ω ^ ((-k : Fin 3) : ℕ) :=
+    Caps.conj_omega_pow k
+  rw [himg, hpt] at h
+  exact h
+
+/-- Complex conjugation "preserves the disk containing `t = 1`" (Sec. S3): it maps the cap
+`cap 0` (the component of `|t³ - √2| < 1` containing `t = 1`, see `cap_zero`) onto itself. -/
+theorem cap_conj_zero : (fun t : ℂ => conj t) '' cap 0 = cap 0 := by
+  simpa using cap_conj 0
+
+/-- Complex conjugation "interchanges the other two" caps (Sec. S3): it maps `cap 1` (the
+component containing `ω`) onto `cap 2` (the component containing `ω²`). -/
+theorem cap_conj_one : (fun t : ℂ => conj t) '' cap 1 = cap 2 := cap_conj 1
+
+/-- Complex conjugation "interchanges the other two" caps (Sec. S3): it maps `cap 2` (the
+component containing `ω²`) onto `cap 1` (the component containing `ω`). -/
+theorem cap_conj_two : (fun t : ℂ => conj t) '' cap 2 = cap 1 := cap_conj 2
+
+/-- Pointwise form of `cap_conj`: `conj t ∈ cap k ↔ t ∈ cap (-k)`. -/
+theorem conj_mem_cap_iff {k : Fin 3} {t : ℂ} : conj t ∈ cap k ↔ t ∈ cap (-k) := by
+  rw [← cap_conj k]
+  constructor
+  · intro ht
+    exact ⟨conj t, ht, Complex.conj_conj t⟩
+  · rintro ⟨s, hs, rfl⟩
+    rwa [Complex.conj_conj]
+
+/-- **"The other reflection, `t ↦ conj t`, preserves the disk containing `t = 1` and
+interchanges the other two"** (Sec. S3), for the three caps of `|t³ - √2| < 1`: complex
+conjugation maps the region onto itself, maps the cap containing `t = 1` onto itself, and
+exchanges the caps containing `ω` and `ω²`. -/
+theorem conj_caps :
+    (fun t : ℂ => conj t) '' capRegion = capRegion ∧
+      (1 : ℂ) ∈ cap 0 ∧
+      (fun t : ℂ => conj t) '' cap 0 = cap 0 ∧
+      (fun t : ℂ => conj t) '' cap 1 = cap 2 ∧
+      (fun t : ℂ => conj t) '' cap 2 = cap 1 :=
+  ⟨conj_image_capRegion, by simpa using cubeRoot_mem_cap 0, cap_conj_zero, cap_conj_one,
+    cap_conj_two⟩
+
+/-- The round disks of Sec. S4 inscribed in the caps (centre `c₀ ω^k`, radius `2b/(1-b²)`, see
+`ball_subset_cap`) are permuted by complex conjugation in the same way as the caps. -/
+theorem conj_image_ball (k : Fin 3) :
+    (fun t : ℂ => conj t) '' Metric.ball ((capCenter : ℂ) * ω ^ (k : ℕ)) capRadius
+      = Metric.ball ((capCenter : ℂ) * ω ^ ((-k : Fin 3) : ℕ)) capRadius := by
+  have h := Complex.conjLIE.toIsometryEquiv.image_ball ((capCenter : ℂ) * ω ^ (k : ℕ)) capRadius
+  have hpt : Complex.conjLIE.toIsometryEquiv ((capCenter : ℂ) * ω ^ (k : ℕ))
+      = (capCenter : ℂ) * ω ^ ((-k : Fin 3) : ℕ) := by
+    show conj ((capCenter : ℂ) * ω ^ (k : ℕ)) = _
+    rw [map_mul, Complex.conj_ofReal, Caps.conj_omega_pow]
+  rw [hpt] at h
+  exact h
 
 end ImpurityBound.Geometry

@@ -30,8 +30,13 @@ Every deduction that the paper makes from these inputs is proved here.
   circles, giving the squared Hilbert–Schmidt norm of `P`": the statement `‖P‖_HS² = S` is
   written out as
   `HasSum (fun p : ι₁ × ι₂ × ι₃ => ‖⟪b₁ p.1, P (b₂ p.2.1) (b₃ p.2.2)⟫_ℂ‖ ^ 2) S`
-  for Hilbert bases `b₁, b₂, b₃` of the three legs (and likewise for `W`); no definition hides
-  this sum.  By `hasSum_hilbertSchmidt_basis_indep` it does not depend on the bases.
+  for Hilbert bases `b₁, b₂, b₃` of the three legs, and likewise, with summand
+  `‖W (b₁ p.1) (b₂ p.2.1) (b₃ p.2.2)‖ ^ 2`, for `W`; no definition hides these sums.
+  Independence of the bases is proved for trilinear forms: by `hasSum_hilbertSchmidt_basis_indep`
+  the sum for `W` does not depend on the three bases.  For the sum written with `P` the file
+  proves only independence of the basis `b₁` of the outgoing leg (`hasSum_matrixElem_iff`: the
+  sum equals `∑_{j,k} ‖P (b₂ j) (b₃ k)‖²`); independence of `b₂`, `b₃` is not stated for `P`
+  (it is not needed, every statement below carries its bases explicitly).
 * Inner products follow Mathlib's convention: `⟪x, y⟫_ℂ` is conjugate-linear in `x`.
 
 ## Main statements
