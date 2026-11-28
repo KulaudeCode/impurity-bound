@@ -534,4 +534,94 @@ theorem strip_entropy_limit (G : ℝ → ℝ → ℝ) (J : ℝ → ℝ) (c β₀
   field_simp
   ring
 
+/-! ### Sanity checks: the hypotheses of the interface theorems are jointly satisfiable
+
+Model: a conformal boundary with `F_B(T) = e_B - T s` (`s = log g`), a strip free energy
+`F_BB(T) = 2 (e_B - T |s|)`, an entropy `s_B(T) = s + k T` (`k ≥ 0`, a linear heat capacity), and
+`log Z(L,β) = πcL/(6β) + j` (`c ≥ 0`). -/
+
+namespace Thermo
+
+/-- An affine function is concave. -/
+theorem concaveOn_affine (e s : ℝ) : ConcaveOn ℝ (Set.Ioi (0 : ℝ)) (fun T : ℝ => e - T * s) := by
+  refine ⟨convex_Ioi 0, fun x _ y _ a b _ _ hab => le_of_eq ?_⟩
+  have hb : b = 1 - a := by linarith
+  subst hb
+  simp only [smul_eq_mul]
+  ring
+
+/-- The entropy `-F_B'` of the conformal-boundary model `F_B(T) = e - T s` is `s`. -/
+theorem deriv_affine (e s T : ℝ) : deriv (fun T : ℝ => e - T * s) T = -s := by
+  simp
+
+/-- `β ↦ a/(6β) + j` is convex on `(0, ∞)` for `a ≥ 0`. -/
+theorem convexOn_const_div_add {a : ℝ} (ha : 0 ≤ a) (j : ℝ) :
+    ConvexOn ℝ (Set.Ioi (0 : ℝ)) (fun β : ℝ => a / (6 * β) + j) := by
+  have h1 : ConvexOn ℝ (Set.Ioi (0 : ℝ)) fun x : ℝ => x ^ (-1 : ℤ) := convexOn_zpow (-1)
+  have h2 := (h1.smul (by positivity : (0 : ℝ) ≤ a / 6)).add_const j
+  have he : (fun β : ℝ => a / (6 * β) + j)
+      = ((fun x : ℝ => (a / 6) • x ^ (-1 : ℤ)) + fun _ => j) := by
+    funext β
+    simp only [Pi.add_apply, smul_eq_mul, zpow_neg_one]
+    ring
+  rw [he]
+  exact h2
+
+end Thermo
+
+/-- Sanity check for `tangent_bracket`: a conformal boundary. -/
+example (e s : ℝ) {T : ℝ} (hT : 0 < T) :
+    ∃ eB, Tendsto (fun T : ℝ => e - T * s) (𝓝[>] 0) (𝓝 eB) ∧
+      2 * (e - T * |s|) / 2 ≤ eB ∧
+      eB ≤ (e - T * s) + T * (-deriv (fun T : ℝ => e - T * s) T) :=
+  tangent_bracket (fun T => e - T * s) (fun T => 2 * (e - T * |s|)) (Thermo.concaveOn_affine e s)
+    (fun x _ y _ hxy => by
+      have h : x * |s| ≤ y * |s| := mul_le_mul_of_nonneg_right hxy (abs_nonneg s)
+      beta_reduce
+      linarith)
+    (fun T hT => by
+      have h : T * s ≤ T * |s| := mul_le_mul_of_nonneg_left (le_abs_self s) hT.le
+      linarith)
+    hT (by fun_prop)
+
+/-- Sanity check for `residual_entropy`: a conformal boundary, with `m = s`. -/
+example (e s : ℝ) :
+    ∃ s0 eB, s ≤ s0 ∧ Tendsto (fun T => -deriv (fun T : ℝ => e - T * s) T) (𝓝[>] 0) (𝓝 s0) ∧
+      (∀ T, 0 < T → s0 ≤ -deriv (fun T : ℝ => e - T * s) T) ∧
+      MonotoneOn (fun T => -deriv (fun T : ℝ => e - T * s) T) (Set.Ioi 0) ∧
+      Tendsto (fun T : ℝ => e - T * s) (𝓝[>] 0) (𝓝 eB) ∧
+      (∀ T, 0 < T → e - T * s = eB - ∫ t in (0:ℝ)..T, -deriv (fun T : ℝ => e - T * s) t) ∧
+      (fun T => e - T * s - (eB - T * s0)) =o[𝓝[>] 0] (fun T => T) :=
+  residual_entropy (fun T => e - T * s) (Thermo.concaveOn_affine e s) (fun T _ => by fun_prop) s
+    (fun T _ => by rw [Thermo.deriv_affine, neg_neg])
+
+/-- Sanity check for `entropy_loss_integral`: `s_B(T) = s + k T` with `k ≥ 0`. -/
+example (s k T0 : ℝ) (hk : 0 ≤ k) (hT0 : 0 < T0) :
+    IntervalIntegrable (fun T => (T * deriv (fun T : ℝ => s + k * T) T) / T) volume 0 T0 ∧
+      ∫ T in (0:ℝ)..T0, (T * deriv (fun T : ℝ => s + k * T) T) / T = (s + k * T0) - s ∧
+      0 ≤ (s + k * T0) - s :=
+  entropy_loss_integral (fun T => s + k * T) s T0 hT0 (fun T _ => by fun_prop)
+    (fun x _ y _ hxy => by
+      have h : k * x ≤ k * y := mul_le_mul_of_nonneg_left hxy hk
+      beta_reduce
+      linarith)
+    (by
+      have h : Tendsto (fun T : ℝ => s + k * T) (𝓝 0) (𝓝 (s + k * 0)) :=
+        (continuous_const.add (continuous_const.mul continuous_id)).tendsto 0
+      rw [mul_zero, add_zero] at h
+      exact h.mono_left nhdsWithin_le_nhds)
+
+/-- Sanity check for `strip_entropy_limit`: `log Z(L,β) = πcL/(6β) + j` exactly (`c ≥ 0`). -/
+example (c j β₀ : ℝ) (hc : 0 ≤ c) (hβ₀ : 0 < β₀) :
+    Tendsto (fun L => ((Real.pi * c * L / (6 * β₀) + j)
+        - β₀ * deriv (fun β : ℝ => Real.pi * c * L / (6 * β) + j) β₀) - Real.pi * c / 3 * L / β₀)
+      atTop (𝓝 (j - β₀ * deriv (fun _ : ℝ => j) β₀)) :=
+  strip_entropy_limit (fun L β => Real.pi * c * L / (6 * β) + j) (fun _ => j) c β₀ hβ₀
+    (fun L hL => Thermo.convexOn_const_div_add (by positivity) j)
+    (fun L _ => by
+      have h6 : (6 : ℝ) * β₀ ≠ 0 := by positivity
+      fun_prop (disch := assumption))
+    (differentiableAt_const _) 0 1 1 0 one_pos one_pos
+    (fun L _ β _ => by simp)
+
 end ImpurityBound

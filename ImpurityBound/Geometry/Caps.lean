@@ -753,4 +753,71 @@ theorem cap_rotate (k : Fin 3) : (fun t : ℂ => ω ^ (k : ℕ) * t) '' cap 0 = 
   rw [cap_zero]
   simpa [cap] using h
 
+/-- Each cap is connected (it is a connected component containing `ω^k`). -/
+theorem isConnected_cap (k : Fin 3) : IsConnected (cap k) :=
+  isConnected_connectedComponentIn_iff.mpr (cubeRoot_mem_capRegion k)
+
+theorem Caps.isPrimitiveRoot_omega : IsPrimitiveRoot ω 3 := by
+  have h := Complex.isPrimitiveRoot_exp 3 (by norm_num)
+  rwa [Nat.cast_ofNat] at h
+
+/-- There are exactly three caps: the region `|t³ - √2| < 1` is the union of the three connected
+components `cap k` ("On the cyclic cover `w = t³`, excising the disk removes three simply
+connected caps", Sec. S3).  Together with `cap_disjoint` this says that `capRegion` is the
+disjoint union of the three caps. -/
+theorem capRegion_eq_iUnion_cap : capRegion = ⋃ k : Fin 3, cap k := by
+  apply Set.Subset.antisymm
+  · intro t ht
+    -- the disk `|w - √2| < 1` and the principal cube root on it
+    have hDslit : Metric.ball (((√2 : ℝ)) : ℂ) 1 ⊆ Complex.slitPlane := by
+      intro w hw
+      rw [Metric.mem_ball, Complex.dist_eq] at hw
+      rw [Complex.mem_slitPlane_iff]
+      left
+      have h1 := (abs_lt.mp ((Complex.abs_re_le_norm _).trans_lt hw)).1
+      rw [Complex.sub_re, Complex.ofReal_re] at h1
+      linarith [Caps.one_lt_sqrt_two]
+    have hr3 : ∀ w : ℂ, (w ^ (((3 : ℕ) : ℂ)⁻¹)) ^ 3 = w := fun w =>
+      Complex.cpow_nat_inv_pow w (by norm_num)
+    have hrcont : ContinuousOn (fun w : ℂ => w ^ (((3 : ℕ) : ℂ)⁻¹))
+        (Metric.ball (((√2 : ℝ)) : ℂ) 1) := fun w hw =>
+      (continuousAt_cpow_const (hDslit hw)).continuousWithinAt
+    have hw : t ^ 3 ∈ Metric.ball (((√2 : ℝ)) : ℂ) 1 := by
+      rw [Metric.mem_ball, Complex.dist_eq]; exact ht
+    have ht3 : t ^ 3 ≠ 0 := by
+      intro h
+      have h0 := mem_capRegion.mp ht
+      rw [h, zero_sub, norm_neg, Complex.norm_real,
+        Real.norm_of_nonneg (by positivity)] at h0
+      linarith [Caps.one_lt_sqrt_two]
+    have hr0 : (t ^ 3) ^ (((3 : ℕ) : ℂ)⁻¹) ≠ 0 := by
+      intro h
+      have := hr3 (t ^ 3)
+      rw [h] at this
+      exact ht3 (by rw [← this]; ring)
+    have hq : (t / (t ^ 3) ^ (((3 : ℕ) : ℂ)⁻¹)) ^ 3 = 1 := by
+      rw [div_pow, hr3, div_self ht3]
+    obtain ⟨i, hi, hi'⟩ := Caps.isPrimitiveRoot_omega.eq_pow_of_pow_eq_one hq
+    have hS : IsPreconnected ((fun w : ℂ => ω ^ i * w ^ (((3 : ℕ) : ℂ)⁻¹)) ''
+        Metric.ball (((√2 : ℝ)) : ℂ) 1) :=
+      (convex_ball _ _).isPreconnected.image _ (continuousOn_const.mul hrcont)
+    have hsub : (fun w : ℂ => ω ^ i * w ^ (((3 : ℕ) : ℂ)⁻¹)) ''
+        Metric.ball (((√2 : ℝ)) : ℂ) 1 ⊆ capRegion := by
+      rintro _ ⟨w, hw, rfl⟩
+      rw [mem_capRegion, mul_pow, Caps.omega_pow_pow_three, one_mul, hr3]
+      rwa [Metric.mem_ball, Complex.dist_eq] at hw
+    have h1 : ω ^ i ∈ (fun w : ℂ => ω ^ i * w ^ (((3 : ℕ) : ℂ)⁻¹)) ''
+        Metric.ball (((√2 : ℝ)) : ℂ) 1 := by
+      refine ⟨1, ?_, by simp⟩
+      have := cubeRoot_mem_capRegion 0
+      rw [mem_capRegion, Caps.omega_pow_pow_three] at this
+      rwa [Metric.mem_ball, Complex.dist_eq]
+    have htS : t ∈ (fun w : ℂ => ω ^ i * w ^ (((3 : ℕ) : ℂ)⁻¹)) ''
+        Metric.ball (((√2 : ℝ)) : ℂ) 1 := by
+      refine ⟨t ^ 3, hw, ?_⟩
+      show ω ^ i * (t ^ 3) ^ (((3 : ℕ) : ℂ)⁻¹) = t
+      rw [hi', div_mul_cancel₀ _ hr0]
+    exact Set.mem_iUnion.mpr ⟨⟨i, hi⟩, hS.subset_connectedComponentIn h1 hsub htS⟩
+  · exact Set.iUnion_subset cap_subset_capRegion
+
 end ImpurityBound.Geometry

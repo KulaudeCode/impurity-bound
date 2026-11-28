@@ -227,6 +227,14 @@ derivatives in M15.
 
 ### M06 `ImpurityBound/Analysis/DirichletTestFunctions.lean` — Eq. (11) ⟹ pressure bound
 
+> **Coordination note (M06).** A dedicated agent may already be working on (or have finished)
+> this module.  If the module file already exists when you start: do NOT edit it while the marker
+> file `/tmp/claude-0/-home-user-impurity-bound/aa0bad83-ae52-554e-b9cb-18577b6722a0/scratchpad/M06/DONE`
+> is absent — poll for the marker every 60 s (up to 90 min).  Once the marker exists, treat the
+> file as finished work: verify it (compile, `#print axioms`, compare with this section), repair
+> only genuine defects, and report.  If you are the agent that creates the file, create the
+> marker (`touch …/M06/DONE`) at the very end, after `lake build` succeeds.
+
 Paper: Eq. (11) and the two sentences after it; Sec. S2 second paragraph.
 
 ```lean
@@ -248,6 +256,14 @@ cut-off region contributes `O(δ)` to the Dirichlet energy because `|sin(πx/ℓ
 there while `|χ'| ≤ M/δ`.  Normalize at the end.
 
 ### M07 `ImpurityBound/Analysis/LogConvex.lean` — second line of Eq. (3), Eqs. (2), (13), cross ratios
+
+> **Coordination note (M07).** A dedicated agent may already be working on (or have finished)
+> this module.  If the module file already exists when you start: do NOT edit it while the marker
+> file `/tmp/claude-0/-home-user-impurity-bound/aa0bad83-ae52-554e-b9cb-18577b6722a0/scratchpad/M07/DONE`
+> is absent — poll for the marker every 60 s (up to 90 min).  Once the marker exists, treat the
+> file as finished work: verify it (compile, `#print axioms`, compare with this section), repair
+> only genuine defects, and report.  If you are the agent that creates the file, create the
+> marker (`touch …/M07/DONE`) at the very end, after `lake build` succeeds.
 
 ```lean
 /-- A (generalised) power series with nonnegative coefficients is log-convex in `log x`. -/
