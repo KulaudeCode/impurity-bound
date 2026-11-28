@@ -13,6 +13,10 @@ jobs:
       # Installs the toolchain from `lean-toolchain`, fetches the Mathlib cache and runs `lake build`.
       - uses: leanprover/lean-action@v1
       # Fails if any declaration of the library depends on an axiom other than
-      # propext, Classical.choice, Quot.sound (e.g. `sorryAx`, `native_decide`).
+      # propext, Classical.choice, Quot.sound (e.g. `sorryAx`, `native_decide`), or if some
+      # file under ImpurityBound/ is not imported by the root module.
       - name: Axiom audit
         run: lake env lean scripts/AxiomAudit.lean
+      # Independent kernel replay of every module of the library.
+      - name: Kernel replay (leanchecker)
+        run: lake env leanchecker $(find ImpurityBound -name '*.lean' | sort | sed 's#/#.#g; s#\.lean$##')

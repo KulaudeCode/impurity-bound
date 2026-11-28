@@ -39,12 +39,19 @@ theorem ImpurityBound.main_theorem {𝒞 : BulkCFT} (F : BoundaryFlow 𝒞) (W :
 ```bash
 lake exe cache get                      # Mathlib のビルドキャッシュを取得
 lake build                              # ライブラリ全体をビルド
-lake env lean scripts/AxiomAudit.lean   # 全宣言の公理監査
+lake env lean scripts/AxiomAudit.lean   # 全宣言の公理監査 + インポート漏れの検査
+lake env leanchecker $(find ImpurityBound -name '*.lean' | sort | sed 's#/#.#g; s#\.lean$##')
+                                        # 全モジュールのカーネル再検証
 ```
 
-`scripts/AxiomAudit.lean` は `ImpurityBound.*` モジュールで定義された**すべての宣言**の依存関係を
-たどり、標準 3 公理以外(`sorryAx` や `native_decide` 由来の公理を含む)が 1 つでもあれば失敗します。
-GitHub Actions(`.github/workflows/lean.yml`)でも同じビルドと監査を実行します。
+* `scripts/AxiomAudit.lean` は `ImpurityBound.*` モジュールで定義された**すべての宣言**の依存関係を
+  たどり、標準 3 公理以外(`sorryAx` や `native_decide` 由来の公理を含む)が 1 つでもあれば
+  失敗します。また、`ImpurityBound/` 以下にルートモジュールからインポートされていない `.lean`
+  ファイル(=ビルドも監査もされないファイル)があれば失敗します。
+* 公理監査はカーネルによる型検査の代わりではありません。型検査は `lake build` が行い、
+  `leanchecker` が各モジュールの宣言を独立にカーネルで再検証します。
+
+GitHub Actions(`.github/workflows/lean.yml`)でも同じビルド・監査・再検証を実行します。
 
 環境:Lean `v4.36.0`、Mathlib `v4.36.0`。
 
