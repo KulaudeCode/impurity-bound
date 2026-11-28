@@ -85,8 +85,27 @@ The doubled space `PairSpace S = lp (fun _ : S × Bool => ℂ) 2`:
     (lam * ∑' i, dimPair i * ‖⟪stdBasis i, x⟫‖²)`.
 * `realVec c : PairSpace S` for `c : S → ℝ`: coordinates `c s` at `(s, false)` and `0` at
   `(s, true)` (junk value `0` if `c` is not square summable), with `conjOp_realVec`,
-  `hasSum_norm_sq_realVec`, `expNegD_realVec`, `hasSum_energy_realVec`,
-  `rot_symm_energy_realVec` and the assembled `fakeP_rp_realVec`.
+  `hasSum_norm_sq_realVec`, `norm_realVec_le`, `expNegD_realVec`, `hasSum_energy_realVec`,
+  `tsum_energy_realVec`, `rot_symm_energy_realVec` and the assembled `fakeP_rp_realVec`;
+  `summable_exp_sq`, `summable_mul_exp_sq` give square summability and finite energy of the
+  coefficient families `c s = e^{-a d(s)}`.
+
+## How module X3 uses this file
+
+With `Ω = stdBasis (S × Bool) (s₀, false)`, `Δ = dimPair s₀ d lam`, `Θ = conjOp (S × Bool)`,
+`U = rot s₀`, `A = transferOp (stdBasis (S × Bool)) Δ U (π/3) ℓ`, `P = fakeP Ω Θ A M` and
+`ψt u = realVec (fun s => e^{-πu d(s)})`:
+
+| field | lemma |
+|---|---|
+| `Δ_vac`, `gap_le` | `dimPair_vac`, `le_dimPair` |
+| `Θ_vac`, `U_vac` | `conjOp_stdBasis`, `rot_vac` |
+| `P_bound` (with `I3 = log (3 + M)`) | `fakeP_bound`, `norm_transferOp_apply_le` |
+| `P_vac` | `fakeP_vac`, `transferOp_vac` (`transferOp_apply` is `rfl`) |
+| `ψt_semigroup` | `expNegD_realVec` |
+| `open_closed` | `norm_sq_realVec` |
+| `rp` | `fakeP_rp_realVec`, `norm_realVec_le` |
+| `mobius` | `rot_symm_energy_realVec`, `summable_mul_exp_sq` |
 
 ## Deviations from the blueprint (all are generalisations; the listed forms follow trivially)
 
@@ -102,7 +121,7 @@ The doubled space `PairSpace S = lp (fun _ : S × Bool => ℂ) 2`:
   `open_closed`, `rp`, `mobius` of `BoundaryFlow` directly.
 -/
 
-open scoped InnerProductSpace ComplexConjugate ENNReal
+open scoped InnerProductSpace ComplexConjugate
 
 namespace ImpurityBound.Model.FreeBoson
 
@@ -156,13 +175,16 @@ theorem adjoint_comm_of_antilinear_involution [CompleteSpace H] (Θ : H →ₗ�
 /-- The component of `v` orthogonal to `Ω`: `v⊥ = v - ⟨Ω|v⟩ Ω` (for a unit vector `Ω`). -/
 noncomputable def perp (Ω v : H) : H := v - ⟪Ω, v⟫_ℂ • Ω
 
+/-- `v ↦ v⊥` is additive. -/
 theorem perp_add (Ω v w : H) : perp Ω (v + w) = perp Ω v + perp Ω w := by
   simp only [perp, inner_add_right, add_smul]
   abel
 
+/-- `v ↦ v⊥` is homogeneous. -/
 theorem perp_smul (Ω : H) (c : ℂ) (v : H) : perp Ω (c • v) = c • perp Ω v := by
   simp only [perp, inner_smul_right, smul_sub, mul_smul]
 
+/-- `Ω⊥ = 0` for a unit vector `Ω`. -/
 theorem perp_self {Ω : H} (hΩ : ‖Ω‖ = 1) : perp Ω Ω = 0 := by
   rw [perp, inner_self_eq_norm_sq_to_K, hΩ]
   simp
@@ -233,6 +255,13 @@ noncomputable def fakeP (Ω : H) (Θ : H →ₗᵢ⋆[ℂ] H) (A : H →L[ℂ] H
 theorem fakeP_apply (Ω : H) (Θ : H →ₗᵢ⋆[ℂ] H) (A : H →L[ℂ] H) (M : ℝ) (v w : H) :
     fakeP Ω Θ A M v w = ⟪Ω, v⟫_ℂ • A w + ⟪Ω, w⟫_ℂ • A v - (⟪Ω, v⟫_ℂ * ⟪Ω, w⟫_ℂ) • Ω
       + ((M : ℂ) * ⟪Θ (perp Ω v), perp Ω w⟫_ℂ) • Ω := rfl
+
+/-- The model amplitude is symmetric under the exchange of the two holes when `Θ` is an
+involution. -/
+theorem fakeP_comm (Ω : H) {Θ : H →ₗᵢ⋆[ℂ] H} (hΘΘ : ∀ x, Θ (Θ x) = x) (A : H →L[ℂ] H) (M : ℝ)
+    (v w : H) : fakeP Ω Θ A M v w = fakeP Ω Θ A M w v := by
+  rw [fakeP_apply, fakeP_apply, inner_antilinear_involution Θ hΘΘ (perp Ω v) (perp Ω w),
+    mul_comm ⟪Ω, v⟫_ℂ ⟪Ω, w⟫_ℂ, add_comm (⟪Ω, v⟫_ℂ • A w)]
 
 /-- Filling the first hole with the vacuum leaves the transfer operator: `P(Ω, w) = A w`
 (the model's version of "its transfer operator is `P(|0⟩, v) = U r^D v`"). -/
@@ -435,6 +464,7 @@ noncomputable def stdBasis (ι : Type*) : HilbertBasis ι ℂ (lp (fun _ : ι =>
 
 variable {ι : Type*}
 
+/-- The coordinate isometry of the standard basis is the identity. -/
 theorem stdBasis_repr (x : lp (fun _ : ι => ℂ) 2) : (stdBasis ι).repr x = x := rfl
 
 /-- The coefficients in the standard basis are the coordinates: `⟨eᵢ|x⟩ = xᵢ`. -/
@@ -447,14 +477,17 @@ theorem inner_stdBasis_right (x : lp (fun _ : ι => ℂ) 2) (i : ι) :
     ⟪x, stdBasis ι i⟫_ℂ = conj (x i) := by
   rw [← inner_conj_symm, inner_stdBasis]
 
+/-- The standard basis vectors are unit vectors. -/
 @[simp]
 theorem norm_stdBasis (i : ι) : ‖stdBasis ι i‖ = 1 := (stdBasis ι).orthonormal.1 i
 
+/-- The `i`-th coordinate of the `i`-th standard basis vector is `1`. -/
 @[simp]
 theorem stdBasis_apply_self (i : ι) : stdBasis ι i i = 1 := by
   rw [← inner_stdBasis, inner_self_eq_norm_sq_to_K, norm_stdBasis]
   simp
 
+/-- The other coordinates of the `i`-th standard basis vector vanish. -/
 theorem stdBasis_apply_ne {i j : ι} (h : j ≠ i) : stdBasis ι i j = 0 := by
   rw [← inner_stdBasis]
   exact (stdBasis ι).orthonormal.2 h
@@ -499,6 +532,7 @@ noncomputable def conjOp (ι : Type*) :
   map_smul' c x := star_smul c x
   norm_map' := norm_star
 
+/-- Coordinates of `conjOp x`. -/
 @[simp]
 theorem conjOp_apply (x : lp (fun _ : ι => ℂ) 2) (i : ι) : conjOp ι x i = conj (x i) := rfl
 
@@ -574,14 +608,17 @@ theorem hasSum_prod_bool {f : S × Bool → ℝ} {a b : ℝ} (h0 : HasSum (fun s
   have h : HasSum (f ∘ e) (a + b) := HasSum.sum h0 h1
   exact (Equiv.hasSum_iff e).mp h
 
+/-- Restriction of a summable family on `S × Bool` to the sheet `false`. -/
 theorem summable_prod_bool_false {f : S × Bool → ℝ} (hf : Summable f) :
     Summable (fun s => f (s, false)) :=
   hf.comp_injective (fun _ _ h => (Prod.mk.inj h).1)
 
+/-- Restriction of a summable family on `S × Bool` to the sheet `true`. -/
 theorem summable_prod_bool_true {f : S × Bool → ℝ} (hf : Summable f) :
     Summable (fun s => f (s, true)) :=
   hf.comp_injective (fun _ _ h => (Prod.mk.inj h).1)
 
+/-- A sum over `S × Bool` as a sum over `S` of the two sheets. -/
 theorem tsum_prod_bool {f : S × Bool → ℝ} (hf : Summable f) :
     ∑' i, f i = ∑' s, (f (s, false) + f (s, true)) := by
   have h0 := summable_prod_bool_false hf
@@ -608,16 +645,19 @@ partner state `(s, true)` has dimension `(2λ - 1) d s` for `s ≠ s₀` and `1`
 noncomputable def dimPair (s₀ : S) (d : S → ℝ) (lam : ℝ) (i : S × Bool) : ℝ :=
   if i.2 = true then (if i.1 = s₀ then 1 else (2 * lam - 1) * d i.1) else d i.1
 
+/-- On the sheet `false` the dimensions are the given ones: `dimPair (s, false) = d s`. -/
 @[simp]
 theorem dimPair_false (s₀ : S) (d : S → ℝ) (lam : ℝ) (s : S) :
     dimPair s₀ d lam (s, false) = d s := by
   simp [dimPair]
 
+/-- The partner `(s₀, true)` of the vacuum has dimension `1`. -/
 @[simp]
 theorem dimPair_true_vac (s₀ : S) (d : S → ℝ) (lam : ℝ) :
     dimPair s₀ d lam (s₀, true) = 1 := by
   simp [dimPair]
 
+/-- The partner `(s, true)` of `s ≠ s₀` has dimension `(2λ - 1) d s`. -/
 theorem dimPair_true_of_ne (d : S → ℝ) (lam : ℝ) {s₀ s : S} (h : s ≠ s₀) :
     dimPair s₀ d lam (s, true) = (2 * lam - 1) * d s := by
   simp [dimPair, h]
@@ -666,6 +706,7 @@ noncomputable def rotCoord (θ : S → ℝ) (x : S × Bool → ℂ) : S × Bool 
   | (s, false) => (Real.cos (θ s) : ℂ) * x (s, false) - (Real.sin (θ s) : ℂ) * x (s, true)
   | (s, true) => (Real.sin (θ s) : ℂ) * x (s, false) + (Real.cos (θ s) : ℂ) * x (s, true)
 
+/-- A plane rotation preserves the squared norm in each plane. -/
 theorem norm_sq_rotCoord (θ : S → ℝ) (x : S × Bool → ℂ) (s : S) :
     ‖rotCoord θ x (s, false)‖ ^ 2 + ‖rotCoord θ x (s, true)‖ ^ 2
       = ‖x (s, false)‖ ^ 2 + ‖x (s, true)‖ ^ 2 := by
@@ -674,6 +715,7 @@ theorem norm_sq_rotCoord (θ : S → ℝ) (x : S × Bool → ℂ) (s : S) :
   linear_combination ((x (s, false)).re ^ 2 + (x (s, false)).im ^ 2 + (x (s, true)).re ^ 2
     + (x (s, true)).im ^ 2) * Real.sin_sq_add_cos_sq (θ s)
 
+/-- Rotating by `θ` and then by `-θ` is the identity. -/
 theorem rotCoord_rotCoord_neg (θ : S → ℝ) (x : S × Bool → ℂ) :
     rotCoord (-θ) (rotCoord θ x) = x := by
   funext ⟨s, b⟩
@@ -685,6 +727,7 @@ theorem rotCoord_rotCoord_neg (θ : S → ℝ) (x : S × Bool → ℂ) :
   · simp only [rotCoord, Pi.neg_apply, Real.cos_neg, Real.sin_neg, Complex.ofReal_neg]
     linear_combination x (s, true) * h
 
+/-- The rotated coordinates of an `ℓ²` vector are in `ℓ²`. -/
 theorem memℓp_rotCoord (θ : S → ℝ) (x : PairSpace S) : Memℓp (rotCoord θ x) 2 := by
   rw [memℓp_two_iff]
   have hx : Summable (fun i : S × Bool => ‖x i‖ ^ 2) := (hasSum_norm_sq_coord x).summable
@@ -715,12 +758,15 @@ noncomputable def rotLin (θ : S → ℝ) : PairSpace S →ₗ[ℂ] PairSpace S 
     cases b <;> simp only [rotCoord, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
       RingHom.id_apply] <;> ring
 
+/-- Coordinates of `rotLin θ x`. -/
 theorem rotLin_apply (θ : S → ℝ) (x : PairSpace S) : ⇑(rotLin θ x) = rotCoord θ x := rfl
 
+/-- `rotLin (-θ)` is a left inverse of `rotLin θ`. -/
 theorem rotLin_rotLin_neg (θ : S → ℝ) (x : PairSpace S) : rotLin (-θ) (rotLin θ x) = x := by
   apply lp.ext
   rw [rotLin_apply, rotLin_apply, rotCoord_rotCoord_neg]
 
+/-- `rotLin θ` is an isometry. -/
 theorem norm_rotLin (θ : S → ℝ) (x : PairSpace S) : ‖rotLin θ x‖ = ‖x‖ := by
   have h1 := hasSum_norm_sq_coord (rotLin θ x)
   have h2 := hasSum_norm_sq_coord x
@@ -744,10 +790,12 @@ noncomputable def rotAngle (θ : S → ℝ) : PairSpace S ≃ₗᵢ[ℂ] PairSpa
         rwa [neg_neg] at h }
   norm_map' := norm_rotLin θ
 
+/-- The `(s, false)` coordinate of `rotAngle θ x`. -/
 theorem rotAngle_apply_false (θ : S → ℝ) (x : PairSpace S) (s : S) :
     rotAngle θ x (s, false)
       = (Real.cos (θ s) : ℂ) * x (s, false) - (Real.sin (θ s) : ℂ) * x (s, true) := rfl
 
+/-- The `(s, true)` coordinate of `rotAngle θ x`. -/
 theorem rotAngle_apply_true (θ : S → ℝ) (x : PairSpace S) (s : S) :
     rotAngle θ x (s, true)
       = (Real.sin (θ s) : ℂ) * x (s, false) + (Real.cos (θ s) : ℂ) * x (s, true) := rfl
@@ -772,8 +820,10 @@ open Classical in
 /-- The angle of `rot`: `0` in the vacuum plane `s = s₀` and `π/4` in all others. -/
 noncomputable def rotAngleFun (s₀ : S) (s : S) : ℝ := if s = s₀ then 0 else Real.pi / 4
 
+/-- The angle of `rot` in the vacuum plane is `0`. -/
 theorem rotAngleFun_vac (s₀ : S) : rotAngleFun s₀ s₀ = 0 := by simp [rotAngleFun]
 
+/-- The angle of `rot` in the planes `s ≠ s₀` is `π/4`. -/
 theorem rotAngleFun_of_ne {s₀ s : S} (h : s ≠ s₀) : rotAngleFun s₀ s = Real.pi / 4 := by
   simp [rotAngleFun, h]
 
@@ -782,6 +832,7 @@ identity on the `s₀` plane.  In the model it plays the role of the unitary `U`
 disk automorphism. -/
 noncomputable def rot (s₀ : S) : PairSpace S ≃ₗᵢ[ℂ] PairSpace S := rotAngle (rotAngleFun s₀)
 
+/-- The inverse of `rot` is the rotation by the opposite angles. -/
 theorem rot_symm (s₀ : S) : (rot s₀).symm = rotAngle (-rotAngleFun s₀) := rotAngle_symm _
 
 /-- `rot` is the identity on the `s₀` plane. -/
@@ -792,6 +843,7 @@ theorem rot_apply_vac (s₀ : S) (x : PairSpace S) (b : Bool) : rot s₀ x (s₀
   · rw [rot, rotAngle_apply_true, rotAngleFun_vac]
     simp
 
+/-- `rot.symm` is the identity on the `s₀` plane. -/
 theorem rot_symm_apply_vac (s₀ : S) (x : PairSpace S) (b : Bool) :
     (rot s₀).symm x (s₀, b) = x (s₀, b) := by
   cases b
@@ -800,18 +852,21 @@ theorem rot_symm_apply_vac (s₀ : S) (x : PairSpace S) (b : Bool) :
   · rw [rot_symm, rotAngle_apply_true, Pi.neg_apply, rotAngleFun_vac]
     simp
 
+/-- The `(s, false)` coordinate of `rot x` for `s ≠ s₀`: `(x_f - x_t)/√2`. -/
 theorem rot_apply_false {s₀ s : S} (h : s ≠ s₀) (x : PairSpace S) :
     rot s₀ x (s, false) = ((√2 / 2 : ℝ) : ℂ) * (x (s, false) - x (s, true)) := by
   rw [rot, rotAngle_apply_false, rotAngleFun_of_ne h, Real.cos_pi_div_four,
     Real.sin_pi_div_four]
   ring
 
+/-- The `(s, true)` coordinate of `rot x` for `s ≠ s₀`: `(x_f + x_t)/√2`. -/
 theorem rot_apply_true {s₀ s : S} (h : s ≠ s₀) (x : PairSpace S) :
     rot s₀ x (s, true) = ((√2 / 2 : ℝ) : ℂ) * (x (s, false) + x (s, true)) := by
   rw [rot, rotAngle_apply_true, rotAngleFun_of_ne h, Real.cos_pi_div_four,
     Real.sin_pi_div_four]
   ring
 
+/-- The `(s, false)` coordinate of `rot.symm x` for `s ≠ s₀`: `(x_f + x_t)/√2`. -/
 theorem rot_symm_apply_false {s₀ s : S} (h : s ≠ s₀) (x : PairSpace S) :
     (rot s₀).symm x (s, false) = ((√2 / 2 : ℝ) : ℂ) * (x (s, false) + x (s, true)) := by
   rw [rot_symm, rotAngle_apply_false, Pi.neg_apply, rotAngleFun_of_ne h, Real.cos_neg,
@@ -819,6 +874,7 @@ theorem rot_symm_apply_false {s₀ s : S} (h : s ≠ s₀) (x : PairSpace S) :
   push_cast
   ring
 
+/-- The `(s, true)` coordinate of `rot.symm x` for `s ≠ s₀`: `(x_t - x_f)/√2`. -/
 theorem rot_symm_apply_true {s₀ s : S} (h : s ≠ s₀) (x : PairSpace S) :
     (rot s₀).symm x (s, true) = ((√2 / 2 : ℝ) : ℂ) * (x (s, true) - x (s, false)) := by
   rw [rot_symm, rotAngle_apply_true, Pi.neg_apply, rotAngleFun_of_ne h, Real.cos_neg,
@@ -862,6 +918,7 @@ theorem conjOp_rot_symm (s₀ : S) (x : PairSpace S) :
   rw [rot_symm]
   exact conjOp_rotAngle _ x
 
+/-- `|√2/2|² = 1/2`. -/
 theorem norm_sq_sqrt_two_div_two : ‖((√2 / 2 : ℝ) : ℂ)‖ ^ 2 = 1 / 2 := by
   rw [Complex.norm_real, Real.norm_eq_abs, sq_abs, div_pow, Real.sq_sqrt (by norm_num)]
   norm_num
@@ -896,6 +953,8 @@ theorem tsum_energy_of_sheet (s₀ : S) (d : S → ℝ) (lam : ℝ) {x : PairSpa
   · rw [tsum_eq_zero_of_not_summable hs, tsum_eq_zero_of_not_summable]
     exact fun hE => hs (summable_sheet_of_summable_energy s₀ d lam hE)
 
+/-- The energy of `rot.symm x` carried by `(s, false)`, for `x` supported on the sheet `false`:
+half of the energy of `x` at `(s, false)`. -/
 theorem energy_rot_symm_false {s₀ : S} {d : S → ℝ} (hd0 : d s₀ = 0) (lam : ℝ) {x : PairSpace S}
     (hx : ∀ s, x (s, true) = 0) (s : S) :
     dimPair s₀ d lam (s, false) * ‖(rot s₀).symm x (s, false)‖ ^ 2
@@ -908,6 +967,8 @@ theorem energy_rot_symm_false {s₀ : S} {d : S → ℝ} (hd0 : d s₀ = 0) (lam
   · rw [rot_symm_apply_false h, hx s, add_zero, norm_mul, mul_pow, norm_sq_sqrt_two_div_two]
     ring
 
+/-- The energy of `rot.symm x` carried by the partner `(s, true)`, for `x` supported on the sheet
+`false`: `(2λ - 1)/2` times the energy of `x` at `(s, false)`. -/
 theorem energy_rot_symm_true {s₀ : S} {d : S → ℝ} (hd0 : d s₀ = 0) (lam : ℝ) {x : PairSpace S}
     (hx : ∀ s, x (s, true) = 0) (s : S) :
     dimPair s₀ d lam (s, true) * ‖(rot s₀).symm x (s, true)‖ ^ 2
@@ -963,6 +1024,7 @@ def realCoord (c : S → ℝ) : S × Bool → ℂ
   | (s, false) => (c s : ℂ)
   | (_, true) => 0
 
+/-- `realCoord c` is in `ℓ²` when `c` is square summable. -/
 theorem memℓp_realCoord {c : S → ℝ} (hc : Summable (fun s => c s ^ 2)) :
     Memℓp (realCoord c) 2 := by
   rw [memℓp_two_iff]
@@ -979,15 +1041,18 @@ open Classical in
 noncomputable def realVec (c : S → ℝ) : PairSpace S :=
   if hc : Summable (fun s => c s ^ 2) then ⟨realCoord c, memℓp_realCoord hc⟩ else 0
 
+/-- The junk value: `realVec c = 0` when `c` is not square summable. -/
 theorem realVec_of_not_summable {c : S → ℝ} (hc : ¬ Summable (fun s => c s ^ 2)) :
     realVec c = 0 := by
   rw [realVec, dite_eq_right hc]
 
+/-- The `(s, false)` coordinate of `realVec c` is `c s`. -/
 theorem realVec_apply_false {c : S → ℝ} (hc : Summable (fun s => c s ^ 2)) (s : S) :
     realVec c (s, false) = (c s : ℂ) := by
   rw [realVec, dite_eq_left hc]
   rfl
 
+/-- The `(s, true)` coordinates of `realVec c` vanish. -/
 @[simp]
 theorem realVec_apply_true (c : S → ℝ) (s : S) : realVec c (s, true) = 0 := by
   by_cases hc : Summable (fun s => c s ^ 2)
@@ -1007,14 +1072,17 @@ theorem conjOp_realVec (c : S → ℝ) : conjOp (S × Bool) (realVec c) = realVe
     · rw [realVec_apply_true, map_zero]
   · rw [realVec_of_not_summable hc, map_zero]
 
+/-- `⟨e_(s,false)|realVec c⟩ = c s`. -/
 theorem inner_stdBasis_realVec_false {c : S → ℝ} (hc : Summable (fun s => c s ^ 2)) (s : S) :
     ⟪stdBasis (S × Bool) (s, false), realVec c⟫_ℂ = (c s : ℂ) := by
   rw [inner_stdBasis, realVec_apply_false hc]
 
+/-- `⟨e_(s,true)|realVec c⟩ = 0`. -/
 theorem inner_stdBasis_realVec_true (c : S → ℝ) (s : S) :
     ⟪stdBasis (S × Bool) (s, true), realVec c⟫_ℂ = 0 := by
   rw [inner_stdBasis, realVec_apply_true]
 
+/-- `⟨realVec c|e_(s,false)⟩ = c s` (the vacuum component for `s = s₀`). -/
 theorem inner_realVec_stdBasis_false {c : S → ℝ} (hc : Summable (fun s => c s ^ 2)) (s : S) :
     ⟪realVec c, stdBasis (S × Bool) (s, false)⟫_ℂ = (c s : ℂ) := by
   rw [inner_stdBasis_right, realVec_apply_false hc, Complex.conj_ofReal]
@@ -1044,6 +1112,32 @@ theorem norm_realVec_le {c c' : S → ℝ} (hc' : Summable (fun s => c' s ^ 2))
   have h2 : ‖realVec c‖ ^ 2 ≤ ‖realVec c'‖ ^ 2 :=
     hasSum_le hle (hasSum_norm_sq_realVec hc) (hasSum_norm_sq_realVec hc')
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h2
+
+/-- Square summability of the coefficients `e^{-a d(s)}` from summability of `e^{-2a d(s)}`. -/
+theorem summable_exp_sq {d : S → ℝ} {a : ℝ}
+    (h : Summable (fun s => Real.exp (-(2 * a * d s)))) :
+    Summable (fun s => Real.exp (-(a * d s)) ^ 2) := by
+  convert h using 2 with s
+  rw [sq, ← Real.exp_add]
+  congr 1
+  ring
+
+/-- Finite energy of the coefficients `e^{-a d(s)}`, `a > 0`, `d ≥ 0`, from summability of
+`e^{-a d(s)}`: `d e^{-2ad} ≤ a⁻¹ e^{-ad}`. -/
+theorem summable_mul_exp_sq {d : S → ℝ} (hd : ∀ s, 0 ≤ d s) {a : ℝ} (ha : 0 < a)
+    (h : Summable (fun s => Real.exp (-(a * d s)))) :
+    Summable (fun s => d s * Real.exp (-(a * d s)) ^ 2) := by
+  refine Summable.of_nonneg_of_le (fun s => mul_nonneg (hd s) (sq_nonneg _)) (fun s => ?_)
+    (h.mul_left a⁻¹)
+  have h1 : a * d s * Real.exp (-(a * d s)) ≤ 1 := by
+    rw [Real.exp_neg, ← div_eq_mul_inv, div_le_one (Real.exp_pos _)]
+    linarith [Real.add_one_le_exp (a * d s)]
+  have hE : 0 < Real.exp (-(a * d s)) := Real.exp_pos _
+  calc d s * Real.exp (-(a * d s)) ^ 2
+      = a⁻¹ * (a * d s * Real.exp (-(a * d s))) * Real.exp (-(a * d s)) := by
+        field_simp
+    _ ≤ a⁻¹ * 1 * Real.exp (-(a * d s)) := by gcongr
+    _ = a⁻¹ * Real.exp (-(a * d s)) := by ring
 
 /-- Square summability is preserved by the damping factors `e^{-t d(s)}`, `t, d ≥ 0`. -/
 theorem summable_sq_exp_mul {d : S → ℝ} (hd : ∀ s, 0 ≤ d s) {t : ℝ} (ht : 0 ≤ t) {c : S → ℝ}
