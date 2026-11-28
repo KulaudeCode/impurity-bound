@@ -269,7 +269,8 @@ theorem diskAut_image_disk {z₀ : ℂ} (hz : ‖z₀‖ < 1) {ρ : ℝ} (hρ0 :
     · rw [norm_lt_iff_normSq_lt hρ0, map_div₀, div_lt_iff₀ hdn]
       linarith
     · unfold diskAut
-      have e2 : (w - z₀) / (1 - conj z₀ * w) + z₀ = w * (1 - Complex.normSq z₀) / (1 - conj z₀ * w) := by
+      have e2 : (w - z₀) / (1 - conj z₀ * w) + z₀ =
+          w * (1 - Complex.normSq z₀) / (1 - conj z₀ * w) := by
         rw [eq_div_iff hd, add_mul, div_mul_cancel₀ _ hd, ← Complex.mul_conj z₀]; ring
       have e3 : 1 + conj z₀ * ((w - z₀) / (1 - conj z₀ * w)) =
           (1 - Complex.normSq z₀) / (1 - conj z₀ * w) := by
@@ -452,6 +453,24 @@ theorem diskAut_image_of_cosh {A Dc : ℝ} (hA : 0 < A) (hD : 0 ≤ Dc) (h : Dc 
   refine ⟨k, hk0, hk1, ?_, himg⟩
   have hsinh : Real.sinh ℓ₀ ≠ 0 := (Real.sinh_pos_iff.mpr hℓ).ne'
   exact mul_right_cancel₀ hsinh (hlam.trans hs.symm)
+
+/-- "Subtracting the squares of the two expressions [of Eq. (S3)] gives
+`λ² = 1 + (C+1)/(2 sinh² ℓ)`": in generic parameters, `λ² = 1 + (Dc/A)²/sinh² ℓ`
+(and `(Dc/A)² = d²/a² = (C+1)/2` for `Dc = q d`, `A = q a`, see `innerDist_sq`). -/
+theorem lam_sq_of_cosh_sinh {A Dc ℓ lam : ℝ} (hA : A ≠ 0) (hℓ : Real.sinh ℓ ≠ 0)
+    (hcosh : Real.cosh ℓ = (1 - Dc ^ 2 + A ^ 2) / (2 * A))
+    (hlam : lam * Real.sinh ℓ = (1 + Dc ^ 2 - A ^ 2) / (2 * A)) :
+    lam ^ 2 = 1 + (Dc / A) ^ 2 / Real.sinh ℓ ^ 2 := by
+  have h1 : Real.cosh ℓ ^ 2 = Real.sinh ℓ ^ 2 + 1 := Real.cosh_sq ℓ
+  have h2 : (lam * Real.sinh ℓ) ^ 2 - Real.cosh ℓ ^ 2 = (Dc / A) ^ 2 - 1 := by
+    rw [hcosh, hlam]
+    field_simp
+    ring
+  have hs2 : Real.sinh ℓ ^ 2 ≠ 0 := pow_ne_zero 2 hℓ
+  have h3 : lam ^ 2 - 1 = (Dc / A) ^ 2 / Real.sinh ℓ ^ 2 := by
+    rw [eq_div_iff hs2]
+    linear_combination h2 + h1
+  linarith
 
 /-! ### (b) Inversive distance and its Möbius invariance -/
 
@@ -907,7 +926,8 @@ noncomputable def innerDist (C : ℝ) : ℝ := innerRadius C * √((C + 1) / 2)
 `|z| = κ` orthogonal to the three circles `|z - ωʲ| = s`; `κ` is the pole of `normalMap`. -/
 noncomputable def normalKappa (s : ℝ) : ℝ := √(1 - s ^ 2)
 
-/-- `μ = (1 + s - κ)/(1 + s + κ)`, the normalisation making the image of `|z - 1| = s` the unit circle. -/
+/-- `μ = (1 + s - κ)/(1 + s + κ)`, the normalisation making the image of `|z - 1| = s` the unit
+circle. -/
 noncomputable def normalMu (s : ℝ) : ℝ := (1 + s - normalKappa s) / (1 + s + normalKappa s)
 
 /-- The Möbius transformation `M z = i μ (z + κ)/(z - κ)` bringing the three-disk configuration
@@ -1398,7 +1418,8 @@ theorem normalMap_surj (hs0 : 0 < s) (hs1 : s < 1) {w : ℂ}
     exact_mod_cast (normalMu_pos hs0 hs1).ne'
   have hw' : w - Complex.I * (normalMu s : ℂ) ≠ 0 := sub_ne_zero.mpr hw
   have e1 : (normalKappa s : ℂ) * (w + Complex.I * normalMu s) / (w - Complex.I * normalMu s) -
-      normalKappa s = 2 * normalKappa s * Complex.I * normalMu s / (w - Complex.I * normalMu s) := by
+      normalKappa s =
+        2 * normalKappa s * Complex.I * normalMu s / (w - Complex.I * normalMu s) := by
     rw [eq_div_iff hw', sub_mul, div_mul_cancel₀ _ hw']; ring
   have e2 : (normalKappa s : ℂ) * (w + Complex.I * normalMu s) / (w - Complex.I * normalMu s) +
       normalKappa s = 2 * normalKappa s * w / (w - Complex.I * normalMu s) := by
@@ -1546,6 +1567,62 @@ theorem three_disks_normal_form {s : ℝ} (hs0 : 0 < s) (hs : s < √3 / 2) :
       rw [map_add, Complex.conj_ofReal]; ring
     rw [this, norm_neg, Complex.norm_conj]
 
+/-- `M` is injective away from its pole. -/
+theorem normalMap_inj (hs0 : 0 < s) (hs1 : s < 1) {z₁ z₂ : ℂ}
+    (h₁ : z₁ ≠ (normalKappa s : ℂ)) (h₂ : z₂ ≠ (normalKappa s : ℂ))
+    (h : normalMap s z₁ = normalMap s z₂) : z₁ = z₂ := by
+  have hκ : (normalKappa s : ℂ) ≠ 0 := by
+    exact_mod_cast (normalKappa_pos hs0 hs1).ne'
+  have hμ : (normalMu s : ℂ) ≠ 0 := by
+    exact_mod_cast (normalMu_pos hs0 hs1).ne'
+  unfold normalMap at h
+  rw [div_eq_div_iff (sub_ne_zero.mpr h₁) (sub_ne_zero.mpr h₂)] at h
+  have h0 : (2 * Complex.I * (normalMu s : ℂ) * (normalKappa s : ℂ)) * (z₁ - z₂) = 0 := by
+    linear_combination -h
+  rcases mul_eq_zero.mp h0 with h0 | h0
+  · exact absurd h0
+      (mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero Complex.I_ne_zero) hμ) hκ)
+  · exact sub_eq_zero.mp h0
+
+/-- The inner-disk statements of `three_disks_normal_form` without the side condition `z ≠ κ`:
+at the pole `κ` (where Lean's convention `x / 0 = 0` gives `normalMap s κ = 0`) both sides of
+both equivalences are false, since the pole lies in the first disk and `a < d`. -/
+theorem three_disks_normal_form_inner {s : ℝ} (hs0 : 0 < s) (hs : s < √3 / 2) (z : ℂ) :
+    (‖z - ω‖ < s ↔
+      ‖normalMap s z - (innerDist (threeDiskC s) : ℂ)‖ < innerRadius (threeDiskC s)) ∧
+    (‖z - ω ^ 2‖ < s ↔
+      ‖normalMap s z + (innerDist (threeDiskC s) : ℂ)‖ < innerRadius (threeDiskC s)) := by
+  have hs1 : s < 1 := lt_one_of_lt_sqrt_three_div_two hs
+  by_cases hz : z = (normalKappa s : ℂ)
+  · have hC := one_lt_threeDiskC hs0 hs
+    have had := innerRadius_lt_innerDist hC
+    have hd := innerDist_pos (by linarith : (1 : ℝ) / 2 ≤ threeDiskC s)
+    have hκ2 := normalKappa_sq hs0 hs1
+    have hκ0 := normalKappa_pos hs0 hs1
+    have h3 : (√3 : ℝ) ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+    have hM : normalMap s z = 0 := by
+      unfold normalMap
+      rw [hz, sub_self, div_zero]
+    have hR1 : ¬ ‖normalMap s z - (innerDist (threeDiskC s) : ℂ)‖ <
+        innerRadius (threeDiskC s) := by
+      rw [hM, zero_sub, norm_neg, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hd]
+      exact not_lt.mpr had.le
+    have hR2 : ¬ ‖normalMap s z + (innerDist (threeDiskC s) : ℂ)‖ <
+        innerRadius (threeDiskC s) := by
+      rw [hM, zero_add, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hd]
+      exact not_lt.mpr had.le
+    have hL1 : ¬ ‖z - ω‖ < s := by
+      rw [hz, norm_lt_iff_normSq_lt hs0, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
+        Complex.ofReal_re, Complex.ofReal_im, exp_two_pi_div_three_re, exp_two_pi_div_three_im]
+      nlinarith
+    have hL2 : ¬ ‖z - ω ^ 2‖ < s := by
+      rw [hz, exp_two_pi_div_three_sq, norm_lt_iff_normSq_lt hs0, Complex.normSq_apply,
+        Complex.sub_re, Complex.sub_im, Complex.conj_re, Complex.conj_im, Complex.ofReal_re,
+        Complex.ofReal_im, exp_two_pi_div_three_re, exp_two_pi_div_three_im]
+      nlinarith
+    exact ⟨iff_of_false hL1 hR1, iff_of_false hL2 hR2⟩
+  · exact ⟨normalMap_inner_disk_iff hs0 hs1 hz, normalMap_inner_disk_iff' hs0 hs1 hz⟩
+
 /-- The matrix of the Möbius transformation `normalMap s`. -/
 noncomputable def normalMatrix (s : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![Complex.I * (normalMu s : ℂ), Complex.I * (normalMu s : ℂ) * (normalKappa s : ℂ);
@@ -1604,7 +1681,7 @@ maps the disk `|z - 1| < s` to the exterior `{|w| > 1}` of the unit circle and t
 `|z - ω| < s`, `|z - ω²| < s` to two disks of equal radius `a` with opposite centres `±p`.  Then
 `a = [C + √((C+1)(C-1/2))]⁻¹` and `|p| = a √((C+1)/2)` with `C = 3/(2s²) - 1`. -/
 theorem normal_form_params_forced {s : ℝ} (hs0 : 0 < s) (hs : s < √3 / 2)
-    {M : Matrix (Fin 2) (Fin 2) ℂ} (hM : M.det ≠ 0) {p : ℂ} {a : ℝ} (ha : 0 < a) (hp : p ≠ 0)
+    {M : Matrix (Fin 2) (Fin 2) ℂ} (hM : M.det ≠ 0) {p : ℂ} {a : ℝ} (ha : 0 < a)
     (h1 : ∀ z, M 1 0 * z + M 1 1 ≠ 0 → (‖z - 1‖ < s ↔ 1 < ‖mobius M z‖))
     (h2 : ∀ z, M 1 0 * z + M 1 1 ≠ 0 → (‖z - ω‖ < s ↔ ‖mobius M z - p‖ < a))
     (h3 : ∀ z, M 1 0 * z + M 1 1 ≠ 0 → (‖z - ω ^ 2‖ < s ↔ ‖mobius M z + p‖ < a)) :
@@ -1628,7 +1705,17 @@ theorem normal_form_params_forced {s : ℝ} (hs0 : 0 < s) (hs : s < √3 / 2)
   have e23 := inversiveDist_mobius hM hs0.ne' hs0.ne' ha.ne' ha.ne' h2' h3'
   rw [inversiveDist_unit_exterior, inversiveDist_one_omega hs0.ne'] at e12
   rw [inversiveDist_opposite p ha.ne', inversiveDist_omega_omega_sq hs0.ne'] at e23
-  exact inversive_params_unique (one_lt_threeDiskC hs0 hs) ha (norm_pos_iff.mpr hp) e23 e12
+  have hC := one_lt_threeDiskC hs0 hs
+  -- the centres are distinct: `p = 0` would give inversive distance `-1`
+  have hp : p ≠ 0 := by
+    rintro rfl
+    have hm1 : (2 * ‖(0 : ℂ)‖ ^ 2 - a ^ 2) / a ^ 2 = -1 := by
+      rw [norm_zero]
+      field_simp
+      ring
+    unfold threeDiskC at hC
+    linarith
+  exact inversive_params_unique hC ha (norm_pos_iff.mpr hp) e23 e12
 
 /-- The explicit normal form satisfies the hypotheses of `normal_form_params_forced`: the
 uniqueness statement is not vacuous, and the abstract argument of the paper reproduces the
