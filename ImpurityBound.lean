@@ -37,6 +37,6 @@ import ImpurityBound.Orbifold.Link
 -- consistency of the hypotheses
 import ImpurityBound.Model.Trivial
 import ImpurityBound.Model.AddImpurity
-import ImpurityBound.Model.FreeBoson.Modular
-import ImpurityBound.Model.FreeBoson.Hilbert
+import ImpurityBound.Model.FreeBosonModular
+import ImpurityBound.Model.FreeBosonHilbert
 import ImpurityBound.Model.FreeBoson

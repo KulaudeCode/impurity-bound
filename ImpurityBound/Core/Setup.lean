@@ -26,6 +26,15 @@ of these structures.
 * `TwistData 𝒞` — the third Rényi mutual information `I⁽³⁾(x)` as a function of the cross ratio:
   positivity of its `x`-expansion and crossing symmetry of the twist-field four-point function.
 
+What the structures do *not* enforce: nothing ties `BulkCFT.I3`, `P`, `U`, `Θ` (or
+`TwistData.I3fun`) to the conformal-field-theory objects their docstrings name.  `I3` is a real
+parameter constrained only by `P_bound`; the theorems therefore say "for any amplitude `P` with
+`P_vac` and reflection positivity whose trilinear norm is at most `e^{I3}`, …".  That the third
+Rényi mutual information is such a number is the physical input (13)–(14).  Models of all the
+hypotheses with `c = 0` and with `c = 1` are constructed in `ImpurityBound/Model/`; the `c = 1`
+model uses data built for the purpose (not the sewing amplitude of an actual CFT) and illustrates
+this point.
+
 The numbers `ℓ = Geometry.ellStar` and `λ = Geometry.lamStar` are the explicit geometric constants
 of Eq. (S3); they are *defined* and bounded in `ImpurityBound.Geometry.Constants`, and their
 geometric meaning is established in `ImpurityBound.Geometry.Mobius` / `Geometry.Caps`.
@@ -64,8 +73,11 @@ structure BulkCFT where
   gap_pos : 0 < gap
   /-- Uniqueness of the vacuum and compactness: every other state has dimension `≥ Δ₁`. -/
   gap_le : ∀ i, i ≠ vac → gap ≤ Δ i
-  /-- The third Rényi mutual information `I⁽³⁾(1/2)` of two disjoint intervals at cross ratio
-  `1/2` in the bulk vacuum. -/
+  /-- A real number playing the role of the third Rényi mutual information `I⁽³⁾(1/2)` of two
+  disjoint intervals at cross ratio `1/2` in the bulk vacuum.  It enters only as an upper bound
+  on the logarithm of the trilinear norm of `P` (field `P_bound`, i.e. Eq. (14)); that
+  `I⁽³⁾(1/2)` qualifies is the physical input of Eqs. (13)–(14) and Secs. S3–S4.  The Rényi
+  mutual information itself is not defined in this development. -/
   I3 : ℝ
   /-- The antilinear reflection `Θ` through a diameter (it exchanges the two inner holes). -/
   Θ : H →ₗᵢ⋆[ℂ] H

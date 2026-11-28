@@ -682,7 +682,7 @@ declaration of the library.
 
 ## 4. Post-audit extensions
 
-### X1 `ImpurityBound/Model/FreeBoson/Modular.lean` — an exact open/closed duality with `c = 1`
+### X1 `ImpurityBound/Model/FreeBosonModular.lean` — an exact open/closed duality with `c = 1`
 Imports Mathlib only.  `namespace ImpurityBound.Model.FreeBoson`.  Goal: a partition function that
 is simultaneously a discrete open-channel sum and `e^{πcL/(6β)}` times a discrete closed-channel
 sum with `c = 1` (the free boson `θ₃/η`), in real variables:
@@ -721,7 +721,7 @@ Derivation: with `τ = i/(2x)` (`q = e^{2πiτ} = e^{-π/x}`), the left side is 
 series version `Nat.Partition.hasProd_genFun`; a direct proof via finite truncations and
 monotone convergence is also fine).
 
-### X2 `ImpurityBound/Model/FreeBoson/Hilbert.lean` — Hilbert-space constructions for the model
+### X2 `ImpurityBound/Model/FreeBosonHilbert.lean` — Hilbert-space constructions for the model
 Imports Mathlib and `ImpurityBound.Hilbert.Diagonal`.  Generic in an index type `S` with a
 distinguished vacuum `s₀ : S` and dimensions `d : S → ℝ` (`d s₀ = 0`).
 * Index type `S × Bool` (each boundary-state label `s` gets a partner `(s, true)`), dimensions
@@ -789,3 +789,24 @@ finite level set `ε : K → ℝ`, `addImpurity F K ε : BoundaryFlow 𝒞` (`ψ
 `s0`, and the paper's sentence in full generality:
 `entropy_loss_unbounded_of_flow (F : BoundaryFlow 𝒞) : ∀ M, ∃ F' : BoundaryFlow 𝒞, ∃ T₀ > 0, M ≤ F'.sB T₀ - F'.s0`
 ("The loss can be arbitrarily large in the same bulk theory").
+
+### Post-audit fixes F1–F3 (confirmed findings of the final audit)
+
+* **F1 `Orbifold/Link.lean`** — the lower bound of Eq. (22) is now derived as in the paper:
+  `BoundaryFlow.tendsto_log_Zstrip`, `Orbifold.zB_orbifold`, `sB_orbifold`,
+  `s0_of_singlet_projection`, `sUV_of_singlet_projection`, `eq22_of_singlet_projection`, from the
+  Ref. [15] input `hZ` (the orbifold strip trace is the singlet projection `orbifoldSum` of `N`
+  single-copy strips) and the Ref. [1] input `F1.s0 = -½ log 2`.  The older
+  `s0_of_uniform_field` / `eq22_of_flows` assume `s_B = N s_h - ½ log N!` (`hsB`) and are kept as
+  conditional helper forms.
+* **F2 `Core/Discussion.lean`** — the Discussion section (`folded_wire_bound`,
+  `tendsto_I3fun_atTop_of_tendsto_s0_atBot`), `tendsto_a0_atTop`, `twistFieldDim_three`,
+  `product_theory_bound`, and `exists_residual_entropy_of_aspect_ratio` (finite residual entropy
+  from any fixed aspect ratio, independent of the Sec. S4 numerics).
+* **F3 `Geometry/Caps.lean`** — the reflection `t ↦ conj t` preserves `cap 0` and exchanges
+  `cap 1`, `cap 2` (`cap_conj`, `cap_conj_zero`, `cap_conj_one`, `cap_conj_two`); docstring
+  corrections in `Hilbert/MobiusCovariance.lean` and `Hilbert/HilbertSchmidt.lean`.
+
+Verification procedure after the audit: `lake build`; `lake env lean scripts/AxiomAudit.lean`
+(axioms of every declaration + import coverage of every file under `ImpurityBound/`);
+`lake env leanchecker <all modules>` (independent kernel replay).

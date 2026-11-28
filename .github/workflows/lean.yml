@@ -17,6 +17,6 @@ jobs:
       # file under ImpurityBound/ is not imported by the root module.
       - name: Axiom audit
         run: lake env lean scripts/AxiomAudit.lean
-      # Independent kernel replay of every module of the library.
+      # Independent kernel replay of every module of the library (one module at a time).
       - name: Kernel replay (leanchecker)
-        run: lake env leanchecker $(find ImpurityBound -name '*.lean' | sort | sed 's#/#.#g; s#\.lean$##')
+        run: ./scripts/kernel-replay.sh

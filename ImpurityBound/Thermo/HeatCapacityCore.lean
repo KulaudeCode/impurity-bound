@@ -1,6 +1,6 @@
 import Mathlib
 import ImpurityBound.Analysis.CenteredDifference
-import ImpurityBound.Thermo.HeatCapacity.UniformLimit
+import ImpurityBound.Thermo.HeatCapacityUniformLimit
 
 /-!
 # The scale-free core of Sec. S5 ("Vanishing of the boundary heat capacity")

@@ -627,26 +627,4 @@ theorem entropy_loss_finite_of_aspect_ratio {T0 u : ℝ} (hT0 : 0 < T0) (hu : 0 
 
 end BoundaryFlow
 
-/-- **The residual entropy exists and is finite, from any fixed aspect ratio**: the theorem
-`BoundaryFlow.exists_residual_entropy_of_aspect_ratio` under its unqualified name, with the
-boundary flow as an explicit argument.
-
-"At any fixed `u`, the pressure estimate (12) therefore bounds the exponent uniformly in `B` and
-`T`.  Together with Eqs. (10) and (14), this already excludes an infinite entropy loss."
-
-For every boundary flow `F` and every aspect ratio `u > 0`, the limit
-`s_B(0) = lim_{T ↓ 0} s_B(T)` exists, is finite and is at least `-I⁽³⁾(1/2) - c K(u)`, and Eq. (18)
-holds.  The proof uses `residual_entropy` and `BoundaryFlow.sB_ge_of_aspect_ratio` only; it does
-not depend on `BoundaryFlow.main_bound` or on `Geometry.coefficient_lt_one` (the numerical
-estimate (S4)), as checked by a walk through the constants used by the proof term (see the module
-docstring). -/
-theorem exists_residual_entropy_of_aspect_ratio {𝒞 : BulkCFT} (F : BoundaryFlow 𝒞) {u : ℝ}
-    (hu : 0 < u) :
-    ∃ s0 eB : ℝ, -𝒞.I3 - 𝒞.c * BoundaryFlow.aspectK u ≤ s0 ∧ Tendsto F.sB (𝓝[>] 0) (𝓝 s0) ∧
-      (∀ T, 0 < T → s0 ≤ F.sB T) ∧ MonotoneOn F.sB (Set.Ioi 0) ∧
-      Tendsto F.FB (𝓝[>] 0) (𝓝 eB) ∧
-      (∀ T, 0 < T → F.FB T = eB - ∫ t in (0 : ℝ)..T, F.sB t) ∧
-      (fun T => F.FB T - (eB - T * s0)) =o[𝓝[>] 0] (fun T => T) :=
-  BoundaryFlow.exists_residual_entropy_of_aspect_ratio F hu
-
 end ImpurityBound

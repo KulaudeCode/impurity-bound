@@ -1,6 +1,6 @@
 import Mathlib
-import ImpurityBound.Model.FreeBoson.Modular
-import ImpurityBound.Model.FreeBoson.Hilbert
+import ImpurityBound.Model.FreeBosonModular
+import ImpurityBound.Model.FreeBosonHilbert
 import ImpurityBound.Core.LowTemperature
 import ImpurityBound.Analysis.DirichletTestFunctions
 

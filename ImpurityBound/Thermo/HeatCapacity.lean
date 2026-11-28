@@ -1,8 +1,8 @@
 import Mathlib
 import ImpurityBound.Analysis.DiscreteLaplace
 import ImpurityBound.Analysis.CenteredDifference
-import ImpurityBound.Thermo.HeatCapacity.UniformLimit
-import ImpurityBound.Thermo.HeatCapacity.Core
+import ImpurityBound.Thermo.HeatCapacityUniformLimit
+import ImpurityBound.Thermo.HeatCapacityCore
 
 /-!
 # Vanishing of the boundary heat capacity (Sec. S5, module M15)
@@ -31,14 +31,14 @@ capacity `C_B(T) = β² ∂_β² log z_B(β)` tends to zero as `T ↓ 0`.
 ## Proof (following Sec. S5 step by step)
 
 Fix `β₀ > 0` and rescale `β = β₀ w`.  With `J_m(w) = log Z(mβ₀, β₀ w) - π c m / (6w)`, Eq. (S5),
-the hypotheses of the scale-free core (`HeatCapacity.Hyp`, file `HeatCapacity/Core.lean`) hold
+the hypotheses of the scale-free core (`HeatCapacity.Hyp`, file `HeatCapacityCore.lean`) hold
 (`HeatCapacity.hyp_of_eq19`): smoothness of `log Z` and the third-cumulant bound
 `|∂_w³ log Z(L, β₀ w)| ≤ (48/δ³) [Z(L, β₀(w-δ)) + Z(L, β₀(w+δ))] / Z(L, β₀ w)` come from module
 M04 (`DiscreteLaplace`), and Eq. (19) at `L = mβ₀`, `β = β₀ w` gives
 `0 ≤ J_m(w) - J(β₀ w) ≤ K e^{-2π(m/w - 1)Δ₁}`.  The core then yields
 
 * `J(β₀ ·)` is `C²` on `(7/8, 9/8)` (uniform limit of the `J_m''`, files
-  `HeatCapacity/UniformLimit.lean` and `HeatCapacity/Core.lean`), hence `J` is `C²` near `β₀`;
+  `HeatCapacityUniformLimit.lean` and `HeatCapacityCore.lean`), hence `J` is `C²` near `β₀`;
 * `|∂_w² J(β₀ w)|_{w=1}| ≤ 256 s e^{2δm/3} + tailBound m` for every `m ≥ 4`, where
   `s = sup_{1/2 ≤ w ≤ 3/2} |J(β₀ w) - Jinf| → 0` as `β₀ → ∞` and `tailBound m = O(m³ e^{-δm/3})`
   does not depend on `β₀` (for `β₀` large enough that `|J - Jinf| ≤ 1` on `[β₀/2, ∞)`).

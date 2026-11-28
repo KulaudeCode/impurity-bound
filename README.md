@@ -57,8 +57,7 @@ theorem ImpurityBound.main_theorem {𝒞 : BulkCFT} (F : BoundaryFlow 𝒞) (W :
 lake exe cache get                      # Mathlib のビルドキャッシュを取得
 lake build                              # ライブラリ全体をビルド
 lake env lean scripts/AxiomAudit.lean   # 全宣言の公理監査 + インポート漏れの検査
-lake env leanchecker $(find ImpurityBound -name '*.lean' | sort | sed 's#/#.#g; s#\.lean$##')
-                                        # 全モジュールのカーネル再検証
+./scripts/kernel-replay.sh              # 全モジュールのカーネル再検証(leanchecker)
 ```
 
 * `scripts/AxiomAudit.lean` は `ImpurityBound.*` モジュールで定義された**すべての宣言**の依存関係を
@@ -66,7 +65,11 @@ lake env leanchecker $(find ImpurityBound -name '*.lean' | sort | sed 's#/#.#g; 
   失敗します。また、`ImpurityBound/` 以下にルートモジュールからインポートされていない `.lean`
   ファイル(=ビルドも監査もされないファイル)があれば失敗します。
 * 公理監査はカーネルによる型検査の代わりではありません。型検査は `lake build` が行い、
-  `leanchecker` が各モジュールの宣言を独立にカーネルで再検証します。
+  `scripts/kernel-replay.sh` が `leanchecker` で各モジュールの宣言を独立にカーネルで再検証します。
+  再検証はモジュールを 1 つずつ順に実行します。Lean v4.36.0 の `leanchecker` は、1 回の呼び出しで
+  複数のモジュールを再検証するとセグメンテーション違反で異常終了するためです(Mathlib 自身の
+  モジュールでも同じ現象が起きます)。同じ理由で、このライブラリでは「`X.lean` と同名ディレクトリ
+  `X/` が並ぶ」配置を避けています。
 
 GitHub Actions(`.github/workflows/lean.yml`)でも同じビルド・監査・再検証を実行します。
 
