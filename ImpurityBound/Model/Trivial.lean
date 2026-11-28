@@ -113,6 +113,7 @@ theorem freeEnergy_concaveOn {κ : Type*} [Nonempty κ] {E : κ → ℝ}
 noncomputable def unitBasis : HilbertBasis Unit ℂ ℂ :=
   (OrthonormalBasis.singleton Unit ℂ).toHilbertBasis
 
+/-- The single basis vector is `1 ∈ ℂ`. -/
 @[simp] theorem unitBasis_apply (i : Unit) : unitBasis i = 1 := by
   rw [unitBasis, OrthonormalBasis.coe_toHilbertBasis, OrthonormalBasis.singleton_apply]
 
@@ -133,6 +134,7 @@ noncomputable def conjIsometry : ℂ →ₗᵢ⋆[ℂ] ℂ where
     intro z
     simp
 
+/-- `conjIsometry` acts as complex conjugation. -/
 @[simp] theorem conjIsometry_apply (z : ℂ) : conjIsometry z = conj z := rfl
 
 /-- The trivial bulk theory: `c = 0`, `H = ℂ`, one state (the vacuum), `I⁽³⁾ = 0`,
@@ -165,10 +167,13 @@ noncomputable def trivialBulk : BulkCFT where
     rw [expNegD_zero_dim, expNegD_zero_dim]
     simp
 
+/-- The trivial bulk theory has central charge `0`. -/
 @[simp] theorem trivialBulk_c : trivialBulk.c = 0 := rfl
 
+/-- The trivial bulk theory has `I⁽³⁾(1/2) = 0`. -/
 @[simp] theorem trivialBulk_I3 : trivialBulk.I3 = 0 := rfl
 
+/-- The (vacuously satisfied) gap of the trivial bulk theory is normalised to `1`. -/
 @[simp] theorem trivialBulk_gap : trivialBulk.gap = 1 := rfl
 
 /-! ### A decoupled impurity -/
@@ -180,16 +185,20 @@ variable {K : Type} [Fintype K]
 /-- The partition function `∑ₖ e^{-β εₖ}` of an isolated impurity with levels `ε`. -/
 noncomputable def impurityZ (ε : K → ℝ) (β : ℝ) : ℝ := ∑ k, Real.exp (-(β * ε k))
 
+/-- The impurity partition function is positive. -/
 theorem impurityZ_pos [Nonempty K] (ε : K → ℝ) (β : ℝ) : 0 < impurityZ ε β :=
   Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
 
+/-- A finite spectrum has a finite Gibbs trace. -/
 theorem impurity_summable (ε : K → ℝ) :
     ∀ β : ℝ, 0 < β → Summable (fun k => Real.exp (-(β * ε k))) :=
   fun _ _ => Summable.of_finite
 
+/-- For a finite spectrum the unweighted partition sum of `DiscreteLaplace` is `impurityZ`. -/
 theorem laplaceSum_one_fintype (ε : K → ℝ) (β : ℝ) : laplaceSum 1 ε β = impurityZ ε β := by
   rw [laplaceSum_one, tsum_fintype, impurityZ]
 
+/-- For a finite spectrum the first moment sum is the finite sum `∑ₖ εₖ e^{-βεₖ}`. -/
 theorem laplaceMoment_one_fintype (ε : K → ℝ) (β : ℝ) :
     laplaceMoment 1 ε 1 β = ∑ k, ε k * Real.exp (-(β * ε k)) := by
   simp [laplaceMoment, tsum_fintype]
@@ -209,6 +218,7 @@ theorem vacuum_amplitude [Nonempty K] (ε : K → ℝ) (β : ℝ) :
   rw [unitBasis_apply]
   simp [abs_of_pos (impurityZ_pos ε β)]
 
+/-- The impurity partition function is differentiable in `β`. -/
 theorem differentiable_impurityZ (ε : K → ℝ) : Differentiable ℝ (impurityZ ε) := by
   unfold impurityZ
   fun_prop
@@ -353,9 +363,11 @@ theorem gibbsEntropy_zero (ε : K → ℝ) : gibbsEntropy ε 0 = Real.log (Finty
 noncomputable def groundEnergy [Nonempty K] (ε : K → ℝ) : ℝ :=
   Finset.univ.inf' Finset.univ_nonempty ε
 
+/-- Every level lies at or above the ground-state energy. -/
 theorem groundEnergy_le [Nonempty K] (ε : K → ℝ) (k : K) : groundEnergy ε ≤ ε k :=
   Finset.inf'_le _ (Finset.mem_univ k)
 
+/-- The ground-state energy is attained. -/
 theorem exists_eq_groundEnergy [Nonempty K] (ε : K → ℝ) : ∃ k, ε k = groundEnergy ε := by
   obtain ⟨k, _, hk⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty ε
   exact ⟨k, hk.symm⟩
@@ -365,6 +377,7 @@ open Classical in
 noncomputable def groundDegeneracy [Nonempty K] (ε : K → ℝ) : ℕ :=
   (Finset.univ.filter fun k => ε k = groundEnergy ε).card
 
+/-- There is at least one ground state. -/
 theorem groundDegeneracy_pos [Nonempty K] (ε : K → ℝ) : 0 < groundDegeneracy ε := by
   classical
   obtain ⟨k, hk⟩ := exists_eq_groundEnergy ε
@@ -545,8 +558,10 @@ def excitedLevels (n : ℕ) (Δ : ℝ) : Option (Fin n) → ℝ
   | none => 0
   | some _ => Δ
 
+/-- The ground state of `excitedLevels n Δ` has energy `0`. -/
 @[simp] theorem excitedLevels_none (n : ℕ) (Δ : ℝ) : excitedLevels n Δ none = 0 := rfl
 
+/-- The excited states of `excitedLevels n Δ` have energy `Δ`. -/
 @[simp] theorem excitedLevels_some (n : ℕ) (Δ : ℝ) (i : Fin n) :
     excitedLevels n Δ (some i) = Δ := rfl
 
@@ -555,6 +570,7 @@ theorem impurityZ_excitedLevels (n : ℕ) (Δ β : ℝ) :
     impurityZ (excitedLevels n Δ) β = 1 + n * Real.exp (-(β * Δ)) := by
   simp [impurityZ, Fintype.sum_option]
 
+/-- The ground-state energy of `excitedLevels n Δ` is `0` when `Δ > 0`. -/
 theorem groundEnergy_excitedLevels (n : ℕ) {Δ : ℝ} (hΔ : 0 < Δ) :
     groundEnergy (excitedLevels n Δ) = 0 := by
   refine le_antisymm (groundEnergy_le (excitedLevels n Δ) none) ?_

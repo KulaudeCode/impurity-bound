@@ -231,6 +231,15 @@ theorem mobiusAct_dilationMatrix_real (t : ℝ) (z : ℂ) :
   push_cast
   exact h
 
+/-- The parametrization `z ↦ m(r z)` of the remaining hole in Sec. S3 (`r = e^t`) is the Möbius
+action of the product `g · diag(e^{t/2}, e^{-t/2})`; correspondingly its transfer operator is the
+product `U r^D` of the operators implementing the two factors. -/
+theorem mobiusAct_diskAutMatrix_mul_dilationMatrix (z₀ t z : ℂ) :
+    mobiusAct (!![1, z₀; conj z₀, 1] * !![Complex.exp (t / 2), 0; 0, Complex.exp (-(t / 2))]) z
+      = (Complex.exp t * z + z₀) / (1 + conj z₀ * (Complex.exp t * z)) := by
+  rw [mobiusAct_mul, mobiusAct_dilationMatrix, mobiusAct_diskAutMatrix]
+  simp [Complex.exp_ne_zero]
+
 /-- `exp (t • diag(1/2, -1/2)) = diag(e^{t/2}, e^{-t/2})`: the matrix `diag(1/2, -1/2)` generates
 the dilations `z ↦ e^t z` (see `mobiusAct_dilationMatrix`).  It is therefore the matrix that is
 represented by `L₀` (and by `L̄₀` in the antiholomorphic sector), `r^D = r^{L₀ + L̄₀}` being the
@@ -393,6 +402,22 @@ theorem mobius_expectation (L0 L1 Lm1 Lb0 Lb1 Lbm1 : V →ₗ[ℂ] V)
     rw [sub_comp_sub_comp_sub, hbm1, cm1, sub_self, zero_sub, neg_one_smul]
   rw [U.symm.inner_map_eq_flip, LinearIsometryEquiv.symm_symm, hU]
   simp only [inner_add_right, inner_smul_right, e1, e2, e3, e4, mul_zero, add_zero]
+
+/-- `mobius_expectation` with the real factor `λ` acting on vectors by real scalar
+multiplication, `lam • (L0 + Lb0) x` with `lam : ℝ` (the literal form of the blueprint). -/
+theorem mobius_expectation_real_smul (L0 L1 Lm1 Lb0 Lb1 Lbm1 : V →ₗ[ℂ] V)
+    (hL0 : L0.IsSymmetric) (hLb0 : Lb0.IsSymmetric)
+    (h1 : L0 ∘ₗ L1 - L1 ∘ₗ L0 = -L1) (hm1 : L0 ∘ₗ Lm1 - Lm1 ∘ₗ L0 = Lm1)
+    (hb1 : Lb0 ∘ₗ Lb1 - Lb1 ∘ₗ Lb0 = -Lb1) (hbm1 : Lb0 ∘ₗ Lbm1 - Lbm1 ∘ₗ Lb0 = Lbm1)
+    (c1 : L0 ∘ₗ Lb1 = Lb1 ∘ₗ L0) (cm1 : L0 ∘ₗ Lbm1 = Lbm1 ∘ₗ L0)
+    (cb1 : Lb0 ∘ₗ L1 = L1 ∘ₗ Lb0) (cbm1 : Lb0 ∘ₗ Lm1 = Lm1 ∘ₗ Lb0)
+    (U : V ≃ₗᵢ[ℂ] V) (lam : ℝ) (α β α' β' : ℂ)
+    (hU : ∀ x, U ((L0 + Lb0) (U.symm x))
+      = lam • (L0 + Lb0) x + α • L1 x + β • Lm1 x + α' • Lb1 x + β' • Lbm1 x)
+    (ψ : V) (hψ : L0 ψ = Lb0 ψ) :
+    ⟪U.symm ψ, (L0 + Lb0) (U.symm ψ)⟫_ℂ = lam * ⟪ψ, (L0 + Lb0) ψ⟫_ℂ :=
+  mobius_expectation L0 L1 Lm1 Lb0 Lb1 Lbm1 hL0 hLb0 h1 hm1 hb1 hbm1 c1 cm1 cb1 cbm1 U lam
+    α β α' β' (fun x => by rw [hU x, Complex.coe_smul]) ψ hψ
 
 /-- Eq. (S2) for the normalised expectation values `⟨D⟩_φ = ⟨φ|D|φ⟩/‖φ‖²`:
 `⟨D⟩_{U†ψ} = λ ⟨D⟩_ψ` (same hypotheses as `mobius_expectation`). -/
