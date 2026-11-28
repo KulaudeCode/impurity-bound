@@ -45,6 +45,9 @@ pure mathematics.
 * `jensen_spectral_of_norm_eq_one` : the same for a unit vector, literally
   `‖r^D φ‖² ≥ r^{2⟨D⟩_φ}` with `r = e^{-s}`; `tsum_exp_neg_mul_norm_sq_inner_pos` is the final
   "`> 0`" of Eq. (16).
+* `reflection_positivity_jensen` : the whole chain of Eq. (16) in one statement,
+  `‖φ‖² e^{-2s⟨D⟩_φ} ≤ ⟨ψ|Ω⟩ · N ‖ψ‖` whenever `A† ψ = e^{-sD} φ`, together with the consequence
+  `⟨ψ|Ω⟩ > 0` ("reflection positivity gives `a₀(u) > 0`").
 
 ## Implementation notes
 
@@ -403,5 +406,62 @@ theorem tsum_exp_neg_mul_norm_sq_inner_pos (b : HilbertBasis ι ℂ H) (Δ : ι 
     (jensen_spectral b Δ hΔ φ hφ s hs hE)
 
 end Jensen
+
+/-! ### The full chain of Eq. (16) -/
+
+section Chain
+
+variable {ι H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- **Eq. (16), full chain**, abstractly:
+`a₀(u) ‖P‖_HS ≥ ‖r^D U† ψ_u‖² ≥ r^{2⟨D⟩_{U†ψ_u}} > 0`, and consequently `a₀(u) > 0`.
+
+In addition to the hypotheses of `reflection_positivity_bound`, let `b` be an orthonormal
+eigenbasis of `D` with eigenvalues `Δ i ≥ 0`, and let `φ ≠ 0` be a finite-energy vector with
+`A† ψ = e^{-sD} φ`, expressed through the coefficients in the basis `b`
+(in the paper `A = U r^D`, `r = e^{-s}`, so that `A† ψ = r^D U† ψ` and `φ = U† ψ`).  Then
+
+* `⟨ψ|Ω⟩ > 0` ("reflection positivity gives `a₀(u) > 0`"), and
+* `‖φ‖² exp(-2 s ⟨D⟩_φ) ≤ ⟨ψ|Ω⟩ · N · ‖ψ‖` with `⟨D⟩_φ = (∑ᵢ Δᵢ |⟨bᵢ|φ⟩|²)/‖φ‖²`.
+
+For unit vectors `ψ`, `φ` the second statement is `r^{2⟨D⟩_φ} ≤ a₀ N`. -/
+theorem reflection_positivity_jensen (Ω ψ : H) (hΩ : ‖Ω‖ = 1)
+    (Θ : H →ₗᵢ⋆[ℂ] H) (hΘ : Θ Ω = Ω)
+    (P : H →ₗ[ℂ] H →ₗ[ℂ] H) (N : ℝ)
+    (hP : ∀ φ v w, ‖⟪φ, P v w⟫_ℂ‖ ≤ N * ‖φ‖ * ‖v‖ * ‖w‖)
+    (A : H →L[ℂ] H) (hA : ∀ v, P Ω v = A v) (hAΩ : A Ω = Ω)
+    (hrp : ∀ v, 0 ≤ (⟪ψ, P (Θ v) v⟫_ℂ).re ∧ (⟪ψ, P (Θ v) v⟫_ℂ).im = 0)
+    (b : HilbertBasis ι ℂ H) (Δ : ι → ℝ) (hΔ : ∀ i, 0 ≤ Δ i) (s : ℝ) (hs : 0 ≤ s)
+    (φ : H) (hφ : φ ≠ 0)
+    (hAφ : ∀ i, ⟪b i, ContinuousLinearMap.adjoint A ψ⟫_ℂ
+      = (Real.exp (-(s * Δ i)) : ℂ) * ⟪b i, φ⟫_ℂ)
+    (hE : Summable (fun i => Δ i * ‖⟪b i, φ⟫_ℂ‖ ^ 2)) :
+    0 < (⟪ψ, Ω⟫_ℂ).re ∧
+      ‖φ‖ ^ 2 * Real.exp (-(2 * s * ((∑' i, Δ i * ‖⟪b i, φ⟫_ℂ‖ ^ 2) / ‖φ‖ ^ 2)))
+        ≤ (⟪ψ, Ω⟫_ℂ).re * N * ‖ψ‖ := by
+  obtain ⟨-, hre, hbound⟩ := reflection_positivity_bound Ω ψ hΩ Θ hΘ P N hP A hA hAΩ hrp
+  -- Parseval: `‖A† ψ‖² = ∑ᵢ e^{-2sΔᵢ} |⟨bᵢ|φ⟩|²`
+  have hterm : ∀ i, ‖⟪b i, ContinuousLinearMap.adjoint A ψ⟫_ℂ‖ ^ 2
+      = Real.exp (-(2 * s * Δ i)) * ‖⟪b i, φ⟫_ℂ‖ ^ 2 := by
+    intro i
+    rw [hAφ i, norm_mul, mul_pow, Complex.norm_real, Real.norm_eq_abs, sq_abs,
+      sq (Real.exp _), ← Real.exp_add]
+    congr 2
+    ring
+  have hpars := hasSum_norm_sq_inner_basis b (ContinuousLinearMap.adjoint A ψ)
+  simp only [hterm] at hpars
+  -- Jensen, then reflection positivity + Cauchy–Schwarz
+  have hchain : ‖φ‖ ^ 2 * Real.exp (-(2 * s * ((∑' i, Δ i * ‖⟪b i, φ⟫_ℂ‖ ^ 2) / ‖φ‖ ^ 2)))
+      ≤ (⟪ψ, Ω⟫_ℂ).re * N * ‖ψ‖ :=
+    ((jensen_spectral b Δ hΔ φ hφ s hs hE).trans_eq hpars.tsum_eq).trans hbound
+  refine ⟨?_, hchain⟩
+  have hpos : 0 < (⟪ψ, Ω⟫_ℂ).re * N * ‖ψ‖ :=
+    lt_of_lt_of_le (mul_pos (pow_pos (norm_pos_iff.mpr hφ) 2) (Real.exp_pos _)) hchain
+  rcases hre.eq_or_lt with h0 | h
+  · rw [← h0, zero_mul, zero_mul] at hpos
+    exact absurd hpos (lt_irrefl 0)
+  · exact h
+
+end Chain
 
 end ImpurityBound
