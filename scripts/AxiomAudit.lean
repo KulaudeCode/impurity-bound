@@ -8,7 +8,12 @@ Walks the dependency graph of **every** declaration defined in a module `Impurit
 `propext`, `Classical.choice`, `Quot.sound`.  In particular `sorryAx` (from `sorry`) and
 `Lean.ofReduceBool` (from `native_decide`) are rejected.
 
-Run with `lake env lean scripts/AxiomAudit.lean`.
+It also fails if some `.lean` file under `ImpurityBound/` is not in the import closure of the
+root module `ImpurityBound` (such a file would be neither built nor audited).
+
+Run from the project root with `lake env lean scripts/AxiomAudit.lean`.  This audit complements,
+and does not replace, the kernel check performed by `lake build` (and by the independent replay
+`lake env leanchecker ImpurityBound`).
 -/
 
 open Lean Elab Command
@@ -43,6 +48,16 @@ elab "#audit_axioms" : command => do
     if ours then
       count := count + 1
       st := ((visit env n n).run st).2
+  -- import coverage: every `.lean` file under `ImpurityBound/` must be in the import closure
+  let files ← (System.FilePath.walkDir "ImpurityBound" : IO _)
+  let mut notImported : Array Name := #[]
+  for f in files do
+    if f.extension == some "lean" then
+      let modName := (f.withExtension "").components.foldl (fun n c => Name.mkStr n c) Name.anonymous
+      unless modNames.contains modName do notImported := notImported.push modName
+  unless notImported.isEmpty do
+    throwError m!"AXIOM AUDIT FAILED: files under ImpurityBound/ that are not imported by the root \
+      module (and hence not audited): {notImported}"
   let bad := st.2.toList.filter fun (a, _) => !allowed.contains a
   let used := st.2.toList.map (·.1)
   if bad.isEmpty then

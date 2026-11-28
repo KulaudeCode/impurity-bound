@@ -30,7 +30,10 @@ import ImpurityBound.Core.Setup
 import ImpurityBound.Core.VacuumAmplitude
 import ImpurityBound.Core.MainBound
 import ImpurityBound.Core.LowTemperature
+import ImpurityBound.Core.Complements
 import ImpurityBound.Orbifold.Main
 import ImpurityBound.Orbifold.Link
 -- consistency of the hypotheses
 import ImpurityBound.Model.Trivial
+import ImpurityBound.Model.AddImpurity
+import ImpurityBound.Model.FreeBoson.Modular
