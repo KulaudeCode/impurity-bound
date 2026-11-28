@@ -558,12 +558,100 @@ Follow Sec. S5: `J_m(w) = log Z(mβ₀, β₀ w) - πcm/(6w)`; `|J_m - J(β₀·
 * Contraction of legs (Sec. S4: `(s_*/s)^D`): if `‖⟪ψ, P v w⟫‖ ≤ N‖ψ‖‖v‖‖w‖` and `c₁ c₂ c₃` are
   contractions, then `P' v w := c₁† (P (c₂ v) (c₃ w))` obeys the same bound.
 
-## 3. Wave-2 modules (assembly; specified in detail in `Core/Setup.lean` once wave 1 is done)
+## 3. Wave-2 modules (assembly)
 
-* `Core/Setup.lean` — structures `BulkCFT`, `BoundaryFlow`, `TwistData` and derived quantities.
-* `Core/VacuumAmplitude.lean` — Eqs. (6), (7), (12), (15)–(17).
-* `Core/MainBound.lean` — Eqs. (9), (10), (3) (both lines), `g_B ≥ exp(-I⁽³⁾(1/2) - c)`.
-* `Core/LowTemperature.lean` — Eqs. (1)⇔(8), (4), (18), (19), `C_B → 0`.
-* `Orbifold/Main.lean` — Eqs. (20)–(22), optimality remarks.
-* `Model/Trivial.lean` — a model of all hypotheses (consistency), incl. a decoupled impurity.
-* `ImpurityBound.lean` — root file; `Main.lean`-style summary with `#print axioms`.
+General rule for wave 2: the files `Core/Setup.lean`, `Core/VacuumAmplitude.lean`,
+`Core/MainBound.lean`, `Core/LowTemperature.lean` (and `Orbifold/Main.lean`) already exist as
+*skeletons*: all statements and docstrings are fixed by the orchestrator and every proof is
+`sorry`.  The task is to replace every `sorry` by a proof **without changing any statement**
+(adding auxiliary lemmas/definitions is fine).  If a statement is false or cannot be proved from
+the available hypotheses, report exactly why (do not alter it silently).  Upstream skeleton
+files may still contain `sorry` while you work (they are being filled in parallel); you may use
+their statements freely.  `#print axioms` may therefore temporarily show `sorryAx` coming from
+*other* files; your own file must contain no `sorry`.
+
+### W1 `ImpurityBound/Core/VacuumAmplitude.lean` — Eqs. (6), (7), (12), (15)–(17)
+Imports `Core/Setup`, M01, M02, M04, M06, M09.  Proof sketch:
+* `Δ_nonneg` from `Δ_vac`, `gap_le`, `gap_pos`.  `inner_basis_ψt` from `ψt_semigroup`
+  (for `u ≥ 1` propagate forward from `1`; for `u < 1` propagate from `u` to `1` and divide).
+* `norm_sq_ψt`/`energy_ψt`: Parseval (`hasSum_norm_sq_inner`) and `inner_basis_ψt`.
+* `Zstrip_pos` from `κ_nonempty`; `norm_ψt_pos` from `open_closed`.
+* `rp_jensen`: M02 `reflection_positivity_bound` with `Ω`, `ψ = ψt β (2/3)`, `N = exp I3`,
+  `A = expD (π/3) ∘L U ∘L expD ℓ` (so `A† ψt β (2/3) = expD ℓ (U.symm (ψt β 1))` by
+  `ψt_semigroup` with `s = 1/3`), then M02 `jensen_spectral` for `φ = U.symm (ψt β 1)` and
+  `F.mobius`.
+* `zB_pos`: if `z_B = 0`, `rp_jensen` gives `0 < … ≤ 0`.
+* `hasDerivAt_log_a0`, `meanD_eq_pressure`: M04 (`deriv_log_laplaceSum`) and `open_closed`.
+* `pressure_ge`: `F.qei` and M06 `qei_lower_bound` for both chiral components.
+* `log_a0_sub_le`: `v ↦ log a₀(v) - (πc/12)(v - 1/(4v))` is antitone on `[2/3, 1]`.
+* `eq17`: `neg_log_a0_le`, `Geometry.coefficient_lt_one`, `c ≥ 0`.
+
+### W2 `ImpurityBound/Core/MainBound.lean` — Eqs. (8)–(10), (3)
+Imports W1, M14, M07.  `eq9`/`eq10` from M14 `tangent_bracket` with `FBB := F.FBB L`
+(`FBB_antitoneOn` from M04 `freeEnergy_antitoneOn`, `half_FBB_le_FB` from `eq6` and
+`inner_vac_ψt`).  `main_bound`: `eq10` at `L = 1/T` (`u = 1`) and `eq17`.
+`TwistData.tangent_bound`: M07 `mutualInfo_tangent_bound`.
+
+### W3 `ImpurityBound/Core/LowTemperature.lean` — Eqs. (1), (4), (18), (19), `C_B → 0`
+Imports W2, M15 (and M14, M04).  `tendsto_sB`, `eq18*`: M14 `residual_entropy` with
+`m = -I3 - c`.  `eq19`: M04 `laplaceSum_gap_tail` (`t₀ = 2π`, `t = 2πu`).  `eq1`: M14
+`strip_entropy_limit` with `G L β = log Z(L,β)`, `J = 2 log z_B`, using `eq19_log` near `β₀`.
+`contDiffOn_log_zB`/`tendsto_CB`: M15 `heat_capacity_vanishes` applied to the shifted spectrum
+`E L n - 2 e_B` and `J β = 2 log z_B(β) + 2 β e_B` (so that `J → 2 s_B(0)` by `tendsto_log_zB`).
+`eq4`: M14 `entropy_loss_integral`.
+
+### W4 `ImpurityBound/Orbifold/Main.lean` — Eqs. (20)–(22), Sec. S6 (skeleton provided)
+Imports M12, M13.
+
+### W5 `ImpurityBound/Model/Trivial.lean` — consistency of the hypotheses
+Construct explicit inhabitants, proving that the hypothesis structures are satisfiable:
+```lean
+namespace ImpurityBound.Model
+/-- The trivial bulk theory: `c = 0`, `H = ℂ`, one state (the vacuum), `I⁽³⁾ = 0`,
+`P v w = v * w`, `Θ = conj`, `U = 1`. -/
+noncomputable def trivialBulk : BulkCFT
+/-- A decoupled impurity with finitely many levels `ε : K → ℝ` at each end of the strip:
+`ψt β u = ∑ₖ e^{-β εₖ}` (a positive number), strip spectrum `ε j + ε k` on `K × K`. -/
+noncomputable def decoupledImpurity (K : Type) [Fintype K] [Nonempty K] (ε : K → ℝ) : BoundaryFlow trivialBulk
+noncomputable def trivialTwist : TwistData trivialBulk          -- `I⁽³⁾(x) = 0`
+theorem zB_decoupled (hβ : 0 < β) : (decoupledImpurity K ε).zB β = ∑ k, Real.exp (-(β * ε k))
+/-- its boundary entropy is the Gibbs entropy of the impurity; the main bound reads `0 ≤ S`. -/
+theorem sB_decoupled (hT : 0 < T) : (decoupledImpurity K ε).sB T = gibbsEntropy ε (1 / T)
+/-- "even a decoupled impurity with a unique ground state can have arbitrarily many levels below
+`T₀`": for `n` levels at energy `Δ > 0` above a unique ground state at `0`, the entropy
+`log(1 + n e^{-Δ/T})` … tends to `log (n+1)` as `T → ∞` and to `0` as `T → 0`; hence the entropy
+loss is unbounded in `n` at fixed bulk data. -/
+theorem entropy_loss_unbounded : ∀ M : ℝ, ∃ (K) (ε) (T₀ : ℝ), 0 < T₀ ∧ M ≤ (decoupledImpurity K ε).sB T₀ - (decoupledImpurity K ε).s0
+```
+(`g_theorem` for the model: `T ↦ -T log ∑ e^{-ε/T}` is concave; use M04's convexity of `log Z`
+and the perspective construction, or the second derivative.)
+
+### W6 `ImpurityBound/Combinatorics/Mednykh.lean` — the character formula quoted in Sec. S6 (stretch)
+The paper quotes `#Hom(π₁(Σ_g), S_N)/(N!)^g = (N!)^{g-1} ∑_R (dim R)^{2-2g}`.  Prove the
+Frobenius–Mednykh formula for an arbitrary finite group `G`:
+there are `n : ℕ` and `d : Fin n → ℕ` (`0 < d i`) with
+`Nonempty (MonoidAlgebra ℂ G ≃ₐ[ℂ] (Π i, Matrix (Fin (d i)) (Fin (d i)) ℂ))`
+(Mathlib: Wedderburn–Artin over an algebraically closed field + Maschke), `n = k(G)`
+(number of conjugacy classes), `∑ d i ^ 2 = |G|`, and for every `g ≥ 1`
+`(#{(aᵢ,bᵢ)_{i<g} : ∏ ⁅aᵢ,bᵢ⁆ = 1} : ℂ) = |G|^{2g-1} ∑ i, (d i : ℂ)^{2-2g}` (integer powers, `zpow`).
+Sketch: the regular trace gives `x(1) = |G|⁻¹ ∑ᵢ dᵢ tr(xᵢ)`; `K = ∑_{a,b} ⁅a,b⁆` is central and
+acts on the block `i` as `(|G|/dᵢ)²`; the count is the coefficient of `1` in `K^g`.
+Deduce the two special cases used in the paper (`g = 1`: `|G| k(G)`; `g = 2`:
+`|G|³ ∑ dᵢ⁻²`, between `|G|³` and `|G|³ k(G)`), consistent with M12.
+
+### W9 `ImpurityBound/Geometry/Assembly.lean` — tying Sec. S4 together
+Imports M08, M09, M10.  Prove that the abstract constants of M09 are the geometric quantities
+of M08/M10:
+* `Cinv = 3/(2 sStar²) - 1` (from `sStar_eq_sin`, `Cinv_eq_sin`);
+* M10(c) at `s = sStar`: the three round disks of radius `sStar` centred at the cube roots of
+  unity are Möbius-equivalent to the unit circle (seen from inside) with two inner disks of
+  radius `aStar` centred at opposite points at distance `dStar` from `0`;
+* M10(a) with `A = qStar * aStar`, `Dc = qStar * dStar`: the inner disk rescaled by
+  `q = e^{π/3}` is the image of the centred disk of radius `e^{-ellStar}` under a disk
+  automorphism with `(1+|z₀|²)/(1-|z₀|²) = lamStar` (use `eq_ellStar_of_cosh`,
+  `eq_lamStar_of_mul_sinh` from M09).
+State a summary theorem `geometry_summary` bundling these facts.
+
+### Root
+`ImpurityBound.lean` imports everything; `scripts/AxiomAudit.lean` checks the axioms of every
+declaration of the library.
